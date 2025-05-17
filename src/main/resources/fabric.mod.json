@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "ducula",
+  "version": "${version}",
+  "name": "Ducula",
+  "description": "",
+  "authors": [],
+  "contact": {},
+  "license": "Apache-2.0",
+  "icon": "assets/ducula/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-datagen": [
+      "net.onelitefeather.ducula.client.DuculaModDataGenerator"
+    ],
+    "client": [
+      "net.onelitefeather.ducula.client.DuculaModClient"
+    ],
+    "main": [
+      "net.onelitefeather.ducula.DuculaMod"
+    ]
+  },
+  "mixins": [
+    "ducula.mixins.json",
+    {
+      "config": "ducula.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric": "*",
+    "minecraft": "${minecraft_version}"
+  }
+}
