@@ -3,7 +3,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     kotlin("jvm") version "2.1.21"
-    id("fabric-loom") version "1.9.2"
+    id("fabric-loom") version "1.10.5"
 }
 
 version = project.property("mod_version") as String
