@@ -2,8 +2,11 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-    kotlin("jvm") version "2.1.21"
-    id("fabric-loom") version "1.10.5"
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.fabric.loom)
+    // If the plugin link to fabric.loom doesn't work just use the statement below
+    //id("fabric-loom") version "1.10.5"
+
 }
 
 version = project.property("mod_version") as String
