@@ -56,6 +56,11 @@ dependencies {
     mappings("net.fabricmc:yarn:${project.property("yarn_mappings")}:v2")
     modImplementation("net.fabricmc:fabric-loader:${project.property("loader_version")}")
     modImplementation("net.fabricmc.fabric-api:fabric-api:${project.property("fabric_version")}")
+
+    testImplementation(libs.junit.jupiter.api)
+    testImplementation(libs.junit.jupiter.params)
+    testImplementation(libs.junit.platform.launcher)
+    testRuntimeOnly(libs.junit.jupiter.engine)
 }
 
 tasks.processResources {
@@ -71,6 +76,10 @@ tasks.processResources {
             "loader_version" to project.property("loader_version")
         )
     }
+}
+
+tasks.withType<Test>() {
+    useJUnitPlatform()
 }
 
 tasks.withType<JavaCompile>().configureEach {
