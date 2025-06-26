@@ -11,7 +11,7 @@ dependencyResolutionManagement {
     versionCatalogs {
         create("libs") {
             version("jvm", "2.1.21")
-            version("fabric.loom", "1.10.5")
+            version("fabric.loom", "1.11.1")
             version("junit", "5.13.2")
             version("junit.platform", "1.13.2")
 
