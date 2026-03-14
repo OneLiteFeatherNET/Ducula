@@ -10,7 +10,7 @@ pluginManagement {
 dependencyResolutionManagement {
     versionCatalogs {
         create("libs") {
-            version("fabric.loom", "1.15.4")
+            version("fabric.loom", "1.15.5")
             version("junit", "6.0.3")
             version("junit.platform", "6.0.3")
 
