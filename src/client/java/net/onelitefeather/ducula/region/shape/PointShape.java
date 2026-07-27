@@ -1,6 +1,6 @@
 package net.onelitefeather.ducula.region.shape;
 
-import net.minecraft.util.math.Vec3i;
+import net.minecraft.core.Vec3i;
 import org.jetbrains.annotations.NotNull;
 
 /**
