@@ -11,8 +11,8 @@ dependencyResolutionManagement {
     versionCatalogs {
         create("libs") {
             version("fabric.loom", "1.17.18")
-            version("junit", "6.1.2")
-            version("junit.platform", "6.1.2")
+            version("junit", "6.1.3")
+            version("junit.platform", "6.1.3")
 
             library("junit.jupiter.api", "org.junit.jupiter", "junit-jupiter-api").versionRef("junit")
             library("junit.jupiter.engine", "org.junit.jupiter", "junit-jupiter-engine").versionRef("junit")
