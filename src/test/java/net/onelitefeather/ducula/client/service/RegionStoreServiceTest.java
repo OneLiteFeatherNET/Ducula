@@ -1,0 +1,178 @@
+package net.onelitefeather.ducula.client.service;
+
+import net.minecraft.core.Vec3i;
+import net.onelitefeather.ducula.client.network.packet.RegionAddPayload;
+import net.onelitefeather.ducula.region.Region;
+import net.onelitefeather.ducula.region.shape.CuboidShape;
+import net.onelitefeather.ducula.region.shape.PointShape;
+import net.onelitefeather.ducula.region.shape.PolygonShape;
+import net.onelitefeather.ducula.region.type.RegionType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.awt.Color;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class RegionStoreServiceTest {
+
+    private RegionStoreService regionStore;
+
+    @BeforeEach
+    void setUp() {
+        regionStore = new RegionStoreService();
+    }
+
+    @Test
+    void testAddAndRetrieveRegion() {
+        UUID id = UUID.randomUUID();
+        Region region = Region.builder(RegionType.CUBOID)
+                .id(id)
+                .color(Color.RED)
+                .shape(new CuboidShape(new Vec3i(0, 0, 0), new Vec3i(10, 10, 10), 10))
+                .build();
+
+        regionStore.add(region);
+
+        assertEquals(1, regionStore.size());
+        assertTrue(regionStore.get(id).isPresent());
+        assertEquals(region, regionStore.get(id).get());
+    }
+
+    @Test
+    void testRemoveRegion() {
+        UUID id = UUID.randomUUID();
+        Region region = Region.builder(RegionType.POINT)
+                .id(id)
+                .color(Color.BLUE)
+                .shape(new PointShape(new Vec3i(5, 5, 5)))
+                .build();
+
+        regionStore.add(region);
+        assertEquals(1, regionStore.size());
+
+        regionStore.remove(id);
+        assertEquals(0, regionStore.size());
+        assertFalse(regionStore.get(id).isPresent());
+    }
+
+    @Test
+    void testClearRegions() {
+        regionStore.add(Region.builder(RegionType.POINT).id(UUID.randomUUID()).color(Color.GREEN).shape(new PointShape(new Vec3i(1, 1, 1))).build());
+        regionStore.add(Region.builder(RegionType.POINT).id(UUID.randomUUID()).color(Color.YELLOW).shape(new PointShape(new Vec3i(2, 2, 2))).build());
+
+        assertEquals(2, regionStore.size());
+        regionStore.clear();
+        assertEquals(0, regionStore.size());
+    }
+
+    @Test
+    void testAddAndBuildCuboidPayload() {
+        UUID id = UUID.randomUUID();
+        double[] points = new double[]{0.0, 0.0, 0.0, 10.0, 20.0, 30.0};
+        RegionAddPayload payload = new RegionAddPayload(
+                (byte) 0x10,
+                id,
+                null,
+                (byte) 0x01, // Cuboid / AABB
+                (byte) 0x00,
+                Color.CYAN.getRGB(),
+                2,
+                points,
+                new byte[0]
+        );
+
+        regionStore.addAndBuild(payload);
+
+        assertEquals(1, regionStore.size());
+        Region region = regionStore.get(id).orElse(null);
+        assertNotNull(region);
+        assertEquals(id, region.id());
+        assertEquals(RegionType.CUBOID, region.type());
+        assertInstanceOf(CuboidShape.class, region.shape());
+
+        CuboidShape cuboid = (CuboidShape) region.shape();
+        assertEquals(new Vec3i(0, 0, 0), cuboid.lower());
+        assertEquals(new Vec3i(10, 20, 30), cuboid.upper());
+    }
+
+    @Test
+    void testAddAndBuildPointPayload() {
+        UUID id = UUID.randomUUID();
+        double[] points = new double[]{15.0, 64.0, -20.0};
+        RegionAddPayload payload = new RegionAddPayload(
+                (byte) 0x10,
+                id,
+                null,
+                (byte) 0x05, // Point
+                (byte) 0x00,
+                Color.MAGENTA.getRGB(),
+                1,
+                points,
+                new byte[0]
+        );
+
+        regionStore.addAndBuild(payload);
+
+        assertEquals(1, regionStore.size());
+        Region region = regionStore.get(id).orElse(null);
+        assertNotNull(region);
+        assertEquals(RegionType.POINT, region.type());
+        assertInstanceOf(PointShape.class, region.shape());
+
+        PointShape point = (PointShape) region.shape();
+        assertEquals(new Vec3i(15, 64, -20), point.position());
+    }
+
+    @Test
+    void testAddAndBuildPolygonPayload() {
+        UUID id = UUID.randomUUID();
+        double[] points = new double[]{
+                0.0, 64.0, 0.0,
+                10.0, 64.0, 0.0,
+                10.0, 64.0, 10.0,
+                0.0, 64.0, 10.0
+        };
+        RegionAddPayload payload = new RegionAddPayload(
+                (byte) 0x10,
+                id,
+                null,
+                (byte) 0x02, // Polygon
+                (byte) 0x04,
+                Color.GREEN.getRGB(),
+                4,
+                points,
+                "Floor".getBytes()
+        );
+
+        regionStore.addAndBuild(payload);
+
+        assertEquals(1, regionStore.size());
+        Region region = regionStore.get(id).orElse(null);
+        assertNotNull(region);
+        assertEquals(RegionType.POLYGON, region.type());
+        assertInstanceOf(PolygonShape.class, region.shape());
+
+        PolygonShape polygon = (PolygonShape) region.shape();
+        assertEquals(4, polygon.vertices().size());
+        assertEquals(64.0, polygon.yMin());
+        assertEquals(65.0, polygon.yMax());
+    }
+
+    @Test
+    void testReadBatch() {
+        UUID id1 = UUID.randomUUID();
+        UUID id2 = UUID.randomUUID();
+
+        RegionAddPayload p1 = new RegionAddPayload((byte) 0x10, id1, null, (byte) 0x05, (byte) 0, 0xFF0000, 1, new double[]{1, 2, 3}, new byte[0]);
+        RegionAddPayload p2 = new RegionAddPayload((byte) 0x10, id2, null, (byte) 0x05, (byte) 0, 0x00FF00, 1, new double[]{4, 5, 6}, new byte[0]);
+
+        regionStore.readBatch(List.of(p1, p2));
+
+        assertEquals(2, regionStore.size());
+        assertTrue(regionStore.get(id1).isPresent());
+        assertTrue(regionStore.get(id2).isPresent());
+    }
+}
