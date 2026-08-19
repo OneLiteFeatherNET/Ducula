@@ -1,7 +1,6 @@
 package net.onelitefeather.ducula.region.shape;
 
 import net.minecraft.core.Vec3i;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * The {@link Intersect} interface is used to determine if a point intersects with a shape.

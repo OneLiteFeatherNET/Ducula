@@ -1,6 +1,5 @@
 package net.onelitefeather.ducula.region.type;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -31,7 +30,7 @@ public enum RegionType {
      * @param protocolId the protocol id of the region type
      * @param shapeType the shape type byte
      */
-    RegionType(@NotNull String protocolId, byte shapeType) {
+    RegionType(String protocolId, byte shapeType) {
         this.protocolId = protocolId;
         this.shapeType = shapeType;
     }
@@ -46,7 +45,7 @@ public enum RegionType {
      * @param protocolId the protocol id of the region type
      * @return the region type or null if no match was found
      */
-    public static @Nullable RegionType byProtocolId(@NotNull String protocolId) {
+    public static @Nullable RegionType byProtocolId(String protocolId) {
         RegionType result = null;
         for (int i = 0; i < VALUES.length && result == null; i++) {
             RegionType current = VALUES[i];

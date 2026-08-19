@@ -1,4 +1,3 @@
-
 @NotNullByDefault
 package net.onelitefeather.ducula.region.shape;
 
