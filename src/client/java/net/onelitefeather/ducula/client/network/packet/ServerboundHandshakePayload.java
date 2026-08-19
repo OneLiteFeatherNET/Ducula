@@ -5,8 +5,12 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-public record ServerboundHandshakePayload(byte status, int serverProtocolVersion, String message)
-        implements CustomPacketPayload {
+public record ServerboundHandshakePayload(
+        byte packetType,
+        byte status,
+        int serverProtocolVersion,
+        String message
+) implements CustomPacketPayload {
 
     private static final Identifier CHANNEL = Identifier.fromNamespaceAndPath("ducula", "helloack");
 
@@ -16,12 +20,12 @@ public record ServerboundHandshakePayload(byte status, int serverProtocolVersion
     public static final CustomPacketPayload.Type<ServerboundHandshakePayload> PAYLOAD_TYPE =
             new CustomPacketPayload.Type<>(CHANNEL);
 
-
     private ServerboundHandshakePayload(final FriendlyByteBuf input) {
-        this(input.readByte(), input.readVarInt(), input.readUtf());
+        this(input.readByte(), input.readByte(), input.readVarInt(), input.readUtf());
     }
 
     private void write(final FriendlyByteBuf output) {
+        output.writeByte(this.packetType());
         output.writeByte(this.status());
         output.writeVarInt(this.serverProtocolVersion());
         output.writeUtf(this.message());

@@ -7,6 +7,7 @@ import net.onelitefeather.ducula.client.network.packet.RegionAddPayload;
 import net.onelitefeather.ducula.client.network.packet.RegionBatchPayload;
 import net.onelitefeather.ducula.client.network.packet.RegionClearPayload;
 import net.onelitefeather.ducula.client.network.packet.RegionRemovePayload;
+import net.onelitefeather.ducula.client.network.packet.ServerboundHandshakePayload;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -95,5 +96,20 @@ class RegionPayloadTest {
         assertEquals(2, decoded.regions().size());
         assertEquals(id1, decoded.regions().get(0).regionId());
         assertEquals(id2, decoded.regions().get(1).regionId());
+    }
+
+    @Test
+    void testServerboundHandshakePayloadCodec() {
+        ServerboundHandshakePayload original = new ServerboundHandshakePayload((byte) 0x01, (byte) 0x00, 1, "OK");
+
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        ServerboundHandshakePayload.CODEC.encode(buf, original);
+        ServerboundHandshakePayload decoded = ServerboundHandshakePayload.CODEC.decode(buf);
+
+        assertEquals(original.packetType(), decoded.packetType());
+        assertEquals(original.status(), decoded.status());
+        assertEquals(original.serverProtocolVersion(), decoded.serverProtocolVersion());
+        assertEquals(original.message(), decoded.message());
+        assertTrue(decoded.accepted());
     }
 }
