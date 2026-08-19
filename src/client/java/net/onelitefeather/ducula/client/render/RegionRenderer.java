@@ -124,30 +124,29 @@ public class RegionRenderer {
         poseStack.popPose();
     }
 
-    @SuppressWarnings("unchecked")
-    public <T extends Shape> void renderRegionOutline(
-            PoseStack.Pose pose,
-            VertexConsumer consumer,
-            Region region
-    ) {
-        Shape shape = region.shape();
-        ShapeRender<T> slice = (ShapeRender<T>) this.renderSlices.get(shape.getClass());
-        if (slice != null) {
-            slice.renderOutline(pose, consumer, region, (T) shape);
-        }
+    public void renderRegionOutline(PoseStack.Pose pose, VertexConsumer consumer, Region region) {
+        withSlice(region, (slice, reg, shape) -> slice.renderOutline(pose, consumer, reg, shape));
+    }
+
+    public void renderRegionFaces(PoseStack.Pose pose, VertexConsumer consumer, Region region) {
+        withSlice(region, (slice, reg, shape) -> slice.renderFaces(pose, consumer, reg, shape));
     }
 
     @SuppressWarnings("unchecked")
-    public <T extends Shape> void renderRegionFaces(
-            PoseStack.Pose pose,
-            VertexConsumer consumer,
-            Region region
-    ) {
+    private <T extends Shape> void withSlice(Region region, SliceConsumer<T> action) {
         Shape shape = region.shape();
+        if (shape == null) {
+            return;
+        }
         ShapeRender<T> slice = (ShapeRender<T>) this.renderSlices.get(shape.getClass());
         if (slice != null) {
-            slice.renderFaces(pose, consumer, region, (T) shape);
+            action.accept(slice, region, (T) shape);
         }
+    }
+
+    @FunctionalInterface
+    private interface SliceConsumer<T extends Shape> {
+        void accept(ShapeRender<T> slice, Region region, T shape);
     }
 
     public boolean isEnabled() {

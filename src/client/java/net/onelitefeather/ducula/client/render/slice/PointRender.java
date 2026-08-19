@@ -25,15 +25,7 @@ public class PointRender extends AbstractShapeRender<PointShape> {
             Region region,
             PointShape point
     ) {
-        Vec3i pos = point.position();
-        float minX = pos.getX() + OFFSET_MIN;
-        float minY = pos.getY() + OFFSET_MIN;
-        float minZ = pos.getZ() + OFFSET_MIN;
-        float maxX = pos.getX() + OFFSET_MAX;
-        float maxY = pos.getY() + OFFSET_MAX;
-        float maxZ = pos.getZ() + OFFSET_MAX;
-
-        renderBoxOutline(pose, consumer, minX, minY, minZ, maxX, maxY, maxZ, getOutlineColor(region));
+        renderBoxOutline(pose, consumer, getBounds(point), getOutlineColor(region));
     }
 
     @Override
@@ -43,14 +35,18 @@ public class PointRender extends AbstractShapeRender<PointShape> {
             Region region,
             PointShape point
     ) {
-        Vec3i pos = point.position();
-        float minX = pos.getX() + OFFSET_MIN;
-        float minY = pos.getY() + OFFSET_MIN;
-        float minZ = pos.getZ() + OFFSET_MIN;
-        float maxX = pos.getX() + OFFSET_MAX;
-        float maxY = pos.getY() + OFFSET_MAX;
-        float maxZ = pos.getZ() + OFFSET_MAX;
+        renderBoxFaces(consumer, pose.pose(), getBounds(point), getFaceColor(region));
+    }
 
-        renderBoxFaces(consumer, pose.pose(), minX, minY, minZ, maxX, maxY, maxZ, getFaceColor(region));
+    private Bounds getBounds(PointShape point) {
+        Vec3i pos = point.position();
+        return new Bounds(
+                pos.getX() + OFFSET_MIN,
+                pos.getY() + OFFSET_MIN,
+                pos.getZ() + OFFSET_MIN,
+                pos.getX() + OFFSET_MAX,
+                pos.getY() + OFFSET_MAX,
+                pos.getZ() + OFFSET_MAX
+        );
     }
 }

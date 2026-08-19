@@ -25,6 +25,8 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
     protected static final float FACE_ALPHA_MULTIPLIER = 0.3f;
     protected static final float MAX_FACE_ALPHA = 0.3f;
 
+    public record Bounds(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {}
+
     protected Color getOutlineColor(Region region) {
         Color c = region.color();
         float alpha = Math.max(c.getAlpha() / 255.0f, MIN_OUTLINE_ALPHA);
@@ -95,6 +97,15 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
     protected void renderBoxOutline(
             PoseStack.Pose pose,
             VertexConsumer consumer,
+            Bounds b,
+            Color color
+    ) {
+        renderBoxOutline(pose, consumer, b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ(), color);
+    }
+
+    protected void renderBoxOutline(
+            PoseStack.Pose pose,
+            VertexConsumer consumer,
             float minX, float minY, float minZ,
             float maxX, float maxY, float maxZ,
             Color color
@@ -121,6 +132,15 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
     protected void renderBoxFaces(
             VertexConsumer consumer,
             Matrix4f matrix,
+            Bounds b,
+            Color color
+    ) {
+        renderBoxFaces(consumer, matrix, b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ(), color);
+    }
+
+    protected void renderBoxFaces(
+            VertexConsumer consumer,
+            Matrix4f matrix,
             float minX, float minY, float minZ,
             float maxX, float maxY, float maxZ,
             Color color
@@ -142,6 +162,42 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
 
         // East face (x2)
         renderQuad(consumer, matrix, maxX, minY, minZ, maxX, maxY, minZ, maxX, maxY, maxZ, maxX, minY, maxZ, color);
+    }
+
+    protected void renderBoxWithCornersOutline(
+            PoseStack.Pose pose,
+            VertexConsumer consumer,
+            Bounds b,
+            Color color
+    ) {
+        renderBoxOutline(pose, consumer, b, color);
+        renderCornerMarkerOutline(pose, consumer, b.minX(), b.minY(), b.minZ(), color);
+        renderCornerMarkerOutline(pose, consumer, b.maxX(), b.minY(), b.minZ(), color);
+        renderCornerMarkerOutline(pose, consumer, b.minX(), b.minY(), b.maxZ(), color);
+        renderCornerMarkerOutline(pose, consumer, b.maxX(), b.minY(), b.maxZ(), color);
+
+        renderCornerMarkerOutline(pose, consumer, b.minX(), b.maxY(), b.minZ(), color);
+        renderCornerMarkerOutline(pose, consumer, b.maxX(), b.maxY(), b.minZ(), color);
+        renderCornerMarkerOutline(pose, consumer, b.minX(), b.maxY(), b.maxZ(), color);
+        renderCornerMarkerOutline(pose, consumer, b.maxX(), b.maxY(), b.maxZ(), color);
+    }
+
+    protected void renderBoxWithCornersFaces(
+            VertexConsumer consumer,
+            Matrix4f matrix,
+            Bounds b,
+            Color color
+    ) {
+        renderBoxFaces(consumer, matrix, b, color);
+        renderCornerMarkerFaces(consumer, matrix, b.minX(), b.minY(), b.minZ(), color);
+        renderCornerMarkerFaces(consumer, matrix, b.maxX(), b.minY(), b.minZ(), color);
+        renderCornerMarkerFaces(consumer, matrix, b.minX(), b.minY(), b.maxZ(), color);
+        renderCornerMarkerFaces(consumer, matrix, b.maxX(), b.minY(), b.maxZ(), color);
+
+        renderCornerMarkerFaces(consumer, matrix, b.minX(), b.maxY(), b.minZ(), color);
+        renderCornerMarkerFaces(consumer, matrix, b.maxX(), b.maxY(), b.minZ(), color);
+        renderCornerMarkerFaces(consumer, matrix, b.minX(), b.maxY(), b.maxZ(), color);
+        renderCornerMarkerFaces(consumer, matrix, b.maxX(), b.maxY(), b.maxZ(), color);
     }
 
     protected void renderCornerMarkerOutline(
