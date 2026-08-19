@@ -4,6 +4,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.onelitefeather.ducula.client.network.PacketListener;
+import net.onelitefeather.ducula.client.render.RegionRenderer;
 import net.onelitefeather.ducula.client.service.RegionStoreService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,6 +14,7 @@ public class DuculaModClient implements ClientModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger(DuculaModClient.class);
     private PacketListener packetListener;
     private RegionStoreService regionStore;
+    private RegionRenderer regionRenderer;
 
     @Override
     public void onInitializeClient() {
@@ -20,6 +22,9 @@ public class DuculaModClient implements ClientModInitializer {
         this.regionStore = new RegionStoreService();
         this.packetListener = new PacketListener(this.regionStore);
         this.packetListener.registerGlobalReceiver();
+
+        this.regionRenderer = new RegionRenderer(this.regionStore);
+        this.regionRenderer.register();
     }
 
     public PacketListener getPacketListener() {
@@ -28,6 +33,10 @@ public class DuculaModClient implements ClientModInitializer {
 
     public RegionStoreService getRegionStore() {
         return regionStore;
+    }
+
+    public RegionRenderer getRegionRenderer() {
+        return regionRenderer;
     }
 
     public static ModContainer getModContainer() {

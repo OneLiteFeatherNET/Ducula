@@ -9,18 +9,25 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.onelitefeather.ducula.client.DuculaModClient;
 import net.onelitefeather.ducula.client.network.packet.ClientboundHandshakePayload;
+import net.onelitefeather.ducula.client.network.packet.RegionAddPayload;
+import net.onelitefeather.ducula.client.network.packet.RegionBatchPayload;
+import net.onelitefeather.ducula.client.network.packet.RegionClearPayload;
+import net.onelitefeather.ducula.client.network.packet.RegionRemovePayload;
 import net.onelitefeather.ducula.client.network.packet.ServerboundHandshakePayload;
 import net.onelitefeather.ducula.client.service.RegionStoreService;
-import org.apache.commons.lang3.NotImplementedException;
-
-import java.util.UUID;
 
 public record PacketListener(RegionStoreService regionStore) {
 
     public void registerGlobalReceiver() {
+        // Register payload codecs
         PayloadTypeRegistry.serverboundPlay().register(ClientboundHandshakePayload.PAYLOAD_TYPE, ClientboundHandshakePayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ServerboundHandshakePayload.PAYLOAD_TYPE, ServerboundHandshakePayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RegionAddPayload.PAYLOAD_TYPE, RegionAddPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RegionRemovePayload.PAYLOAD_TYPE, RegionRemovePayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RegionClearPayload.PAYLOAD_TYPE, RegionClearPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RegionBatchPayload.PAYLOAD_TYPE, RegionBatchPayload.CODEC);
 
+        // Register handlers
         ClientPlayNetworking.registerGlobalReceiver(ServerboundHandshakePayload.PAYLOAD_TYPE, (payload, context) -> {
             Minecraft.getInstance().execute(() -> {
                 var player = context.player();
@@ -29,18 +36,39 @@ public record PacketListener(RegionStoreService regionStore) {
                     case 0x00 -> handleHelloAck(payload, player);
                     case 0x01 -> handleInvalidVersion(payload, player);
                     case 0x02 -> handleHandshakeRejected(payload, player);
-                    case 0x10 -> this.regionStore.addAndBuild(null);
-                    case 0x11 -> this.regionStore.remove(UUID.randomUUID());
-                    case 0x12 -> this.regionStore.updateMetadata(null);
-                    case 0x13 -> this.regionStore.clear(null);
-                    case 0x14 -> this.regionStore.readBatch(null);
-                    default ->
-                            throw new NotImplementedException("No implementation for status %s found!".formatted(status));
+                    default -> DuculaModClient.LOGGER.warn("Unknown handshake status: {}", status);
+                }
+            });
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(RegionAddPayload.PAYLOAD_TYPE, (payload, context) -> {
+            DuculaModClient.LOGGER.info("Received RegionAddPayload: regionId={}, shapeType={}, pointsCount={}",
+                    payload.regionId(), payload.shapeType(), payload.pointCount());
+            Minecraft.getInstance().execute(() -> this.regionStore.addAndBuild(payload));
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(RegionRemovePayload.PAYLOAD_TYPE, (payload, context) -> {
+            DuculaModClient.LOGGER.info("Received RegionRemovePayload: regionId={}", payload.regionId());
+            Minecraft.getInstance().execute(() -> this.regionStore.remove(payload.regionId()));
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(RegionClearPayload.PAYLOAD_TYPE, (payload, context) -> {
+            DuculaModClient.LOGGER.info("Received RegionClearPayload: scope={}, dimension={}", payload.scope(), payload.dimension());
+            Minecraft.getInstance().execute(this.regionStore::clear);
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(RegionBatchPayload.PAYLOAD_TYPE, (payload, context) -> {
+            DuculaModClient.LOGGER.info("Received RegionBatchPayload with {} regions",
+                    payload.regions() != null ? payload.regions().size() : 0);
+            Minecraft.getInstance().execute(() -> {
+                if (payload.regions() != null) {
+                    this.regionStore.readBatch(payload.regions());
                 }
             });
         });
 
         handleServerLogin();
+        handleServerDisconnect();
     }
 
     private void handleInvalidVersion(ServerboundHandshakePayload handshake, LocalPlayer player) {
@@ -67,8 +95,13 @@ public record PacketListener(RegionStoreService regionStore) {
         });
     }
 
+    public void handleServerDisconnect() {
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            this.regionStore.clear();
+        });
+    }
+
     private boolean isHandshakeAccepted(ServerboundHandshakePayload handshake) {
         return handshake.accepted();
     }
-
 }

@@ -9,7 +9,7 @@ public record RegionClearPayload(byte packetType, byte scope, String dimension) 
 
     private static final Identifier CHANNEL = Identifier.fromNamespaceAndPath("ducula", "region_clear");
 
-    public static final CustomPacketPayload.Type<ServerboundHandshakePayload> PAYLOAD_TYPE =
+    public static final CustomPacketPayload.Type<RegionClearPayload> PAYLOAD_TYPE =
             new CustomPacketPayload.Type<>(CHANNEL);
 
     public static final StreamCodec<FriendlyByteBuf, RegionClearPayload> CODEC =
@@ -21,12 +21,12 @@ public record RegionClearPayload(byte packetType, byte scope, String dimension) 
 
     private void write(final FriendlyByteBuf output) {
         output.writeByte(this.packetType());
-        output.writeVarInt(this.scope());
-        output.writeUtf(this.dimension());
+        output.writeByte(this.scope());
+        output.writeUtf(this.dimension() != null ? this.dimension() : "");
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
+    public Type<RegionClearPayload> type() {
         return PAYLOAD_TYPE;
     }
 }

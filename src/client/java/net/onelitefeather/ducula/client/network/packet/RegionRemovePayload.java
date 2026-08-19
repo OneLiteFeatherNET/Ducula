@@ -11,7 +11,7 @@ public record RegionRemovePayload(byte packetType, UUID regionId) implements Cus
 
     private static final Identifier CHANNEL = Identifier.fromNamespaceAndPath("ducula", "region_remove");
 
-    public static final CustomPacketPayload.Type<ServerboundHandshakePayload> PAYLOAD_TYPE =
+    public static final CustomPacketPayload.Type<RegionRemovePayload> PAYLOAD_TYPE =
             new CustomPacketPayload.Type<>(CHANNEL);
 
     public static final StreamCodec<FriendlyByteBuf, RegionRemovePayload> CODEC =
@@ -27,7 +27,7 @@ public record RegionRemovePayload(byte packetType, UUID regionId) implements Cus
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
+    public Type<RegionRemovePayload> type() {
         return PAYLOAD_TYPE;
     }
 }
