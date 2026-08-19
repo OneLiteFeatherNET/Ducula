@@ -3,7 +3,6 @@ package net.onelitefeather.ducula.region;
 import net.onelitefeather.ducula.region.shape.Shape;
 import net.onelitefeather.ducula.region.type.RegionType;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 
 import java.awt.*;
 import java.util.UUID;
@@ -18,8 +17,14 @@ import java.util.UUID;
  */
 public sealed interface Region permits DuculaRegion {
 
+    /**
+     * Creates a new instance of the builder with the given type
+     *
+     * @param type of the region
+     * @return the builder reference
+     */
     @Contract(pure = true, value = "_ -> new")
-    static @NotNull Region.Builder builder(@NotNull RegionType type) {
+    static Region.Builder builder(RegionType type) {
         return new RegionBuilder(type);
     }
 
@@ -28,28 +33,28 @@ public sealed interface Region permits DuculaRegion {
      *
      * @return the UUID of the region
      */
-    @NotNull UUID id();
+    UUID id();
 
     /**
      * Gets the color of the region, which is used for rendering.
      *
      * @return the color of the region
      */
-    @NotNull Color color();
+    Color color();
 
     /**
      * Gets the name of the region type.
      *
      * @return the name of the region type
      */
-    @NotNull RegionType type();
+    RegionType type();
 
     /**
      * Gets the shape of the region, which defines its area in the world.
      *
      * @return the shape of the region
      */
-    @NotNull Shape shape();
+    Shape shape();
 
     /**
      * Builder interface for constructing instances of {@link Region}.
@@ -67,7 +72,7 @@ public sealed interface Region permits DuculaRegion {
          * @return this builder instance
          */
         @Contract("_ -> this")
-        @NotNull Region.Builder id(@NotNull UUID id);
+        Region.Builder id(UUID id);
 
         /**
          * Sets the color for the region.
@@ -76,7 +81,7 @@ public sealed interface Region permits DuculaRegion {
          * @return this builder instance
          */
         @Contract("_ -> this")
-        @NotNull Region.Builder color(@NotNull Color color);
+        Region.Builder color(Color color);
 
         /**
          * Sets the shape of the region.
@@ -85,7 +90,7 @@ public sealed interface Region permits DuculaRegion {
          * @return this builder instance
          */
         @Contract("_ -> this")
-        @NotNull Region.Builder shape(@NotNull Shape shape);
+        Region.Builder shape(Shape shape);
 
         /**
          * Builds the region instance with the specified properties.
@@ -93,6 +98,6 @@ public sealed interface Region permits DuculaRegion {
          * @return a new instance of {@link Region}
          */
         @Contract(pure = true)
-        @NotNull Region build();
+        Region build();
     }
 }

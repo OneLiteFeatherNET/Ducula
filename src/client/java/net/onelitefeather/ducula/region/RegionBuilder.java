@@ -2,7 +2,6 @@ package net.onelitefeather.ducula.region;
 
 import net.onelitefeather.ducula.region.shape.Shape;
 import net.onelitefeather.ducula.region.type.RegionType;
-import org.jetbrains.annotations.NotNull;
 
 import java.awt.*;
 import java.util.UUID;
@@ -14,29 +13,42 @@ public final class RegionBuilder implements Region.Builder {
     private Color color;
     private Shape shape;
 
-    public RegionBuilder(@NotNull RegionType type) {
+    public RegionBuilder(RegionType type) {
         this.type = type;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
-    public @NotNull Region.Builder id(@NotNull UUID id) {
+    public Region.Builder id(UUID id) {
         this.id = id;
         return this;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
-    public @NotNull Region.Builder color(@NotNull Color color) {
+    public Region.Builder color(Color color) {
         this.color = color;
         return this;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
-    public @NotNull Region.Builder shape(@NotNull Shape shape) {
+    public Region.Builder shape(Shape shape) {
         this.shape = shape;
         return this;
     }
 
-    public @NotNull Region build() {
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Region build() {
         return new DuculaRegion(id, type, color, shape);
     }
 }
