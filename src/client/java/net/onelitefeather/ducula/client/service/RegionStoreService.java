@@ -1,31 +1,143 @@
 package net.onelitefeather.ducula.client.service;
 
-import io.netty.buffer.ByteBuf;
-import org.apache.commons.lang3.NotImplementedException;
+import net.minecraft.core.Vec3i;
+import net.onelitefeather.ducula.client.DuculaModClient;
+import net.onelitefeather.ducula.client.network.packet.RegionAddPayload;
+import net.onelitefeather.ducula.region.Region;
+import net.onelitefeather.ducula.region.shape.CuboidShape;
+import net.onelitefeather.ducula.region.shape.PointShape;
+import net.onelitefeather.ducula.region.shape.PolygonShape;
+import net.onelitefeather.ducula.region.shape.Shape;
+import net.onelitefeather.ducula.region.type.RegionType;
+import org.jetbrains.annotations.Nullable;
 
+import java.awt.Color;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class RegionStoreService {
 
-    //TODO: Method parameters are not finalized
+    private final Map<UUID, Region> regions = new ConcurrentHashMap<>();
 
-    public void addAndBuild(ByteBuf byteBuf) {
-        throw new NotImplementedException("Not Implemented");
+    public void add(Region region) {
+        this.regions.put(region.id(), region);
+    }
+
+    public void addAndBuild(RegionAddPayload payload) {
+        Region region = createRegionFromPayload(payload);
+        if (region != null) {
+            this.add(region);
+            DuculaModClient.LOGGER.info("Successfully added region to store: id={}, type={}, shape={}, totalRegions={}",
+                    region.id(), region.type(), region.shape(), this.regions.size());
+        } else {
+            DuculaModClient.LOGGER.warn("Failed to create region from payload: id={}, shapeType={}",
+                    payload.regionId(), payload.shapeType());
+        }
     }
 
     public void remove(UUID uuid) {
-        throw new NotImplementedException("Not Implemented");
+        this.regions.remove(uuid);
     }
 
-    public void clear(ByteBuf byteBuf) {
-        throw new NotImplementedException("Not Implemented");
+    public void clear() {
+        this.regions.clear();
     }
 
-    public void updateMetadata(ByteBuf byteBuf) {
-        throw new NotImplementedException("Not Implemented");
+    public void readBatch(List<RegionAddPayload> batch) {
+        for (RegionAddPayload payload : batch) {
+            addAndBuild(payload);
+        }
     }
 
-    public void readBatch(ByteBuf byteBuf) {
-        throw new NotImplementedException("Not Implemented");
+    public Collection<Region> getAll() {
+        return Collections.unmodifiableCollection(this.regions.values());
+    }
+
+    public Optional<Region> get(UUID uuid) {
+        return Optional.ofNullable(this.regions.get(uuid));
+    }
+
+    public int size() {
+        return this.regions.size();
+    }
+
+    private @Nullable Region createRegionFromPayload(RegionAddPayload payload) {
+        RegionType regionType = RegionType.byShapeType(payload.shapeType());
+        if (regionType == null) {
+            regionType = RegionType.CUBOID;
+        }
+
+        Shape shape = createShapeFromPayload(payload);
+        if (shape == null) {
+            return null;
+        }
+
+        Color color = new Color(payload.color(), true);
+
+        return Region.builder(regionType)
+                .id(payload.regionId())
+                .color(color)
+                .shape(shape)
+                .build();
+    }
+
+    private @Nullable Shape createShapeFromPayload(RegionAddPayload payload) {
+        double[] points = payload.points();
+        if (points == null || points.length < 3) {
+            return null;
+        }
+
+        if (payload.shapeType() == RegionType.POINT.shapeType()) {
+            Vec3i pos = new Vec3i((int) Math.floor(points[0]), (int) Math.floor(points[1]), (int) Math.floor(points[2]));
+            return new PointShape(pos);
+        }
+
+        if (payload.shapeType() == RegionType.POLYGON.shapeType()) {
+            int vertexCount = points.length / 3;
+            if (vertexCount >= 3) {
+                List<Vec3i> vertices = new ArrayList<>(vertexCount);
+                double yMin = Double.MAX_VALUE;
+                double yMax = -Double.MAX_VALUE;
+                for (int i = 0; i < vertexCount; i++) {
+                    int x = (int) Math.floor(points[i * 3]);
+                    int y = (int) Math.floor(points[i * 3 + 1]);
+                    int z = (int) Math.floor(points[i * 3 + 2]);
+                    vertices.add(new Vec3i(x, y, z));
+                    yMin = Math.min(yMin, points[i * 3 + 1]);
+                    yMax = Math.max(yMax, points[i * 3 + 1]);
+                }
+                if (Math.abs(yMax - yMin) < 0.001) {
+                    yMax = yMin + 1.0;
+                }
+                return new PolygonShape(vertices, yMin, yMax);
+            }
+        }
+
+        if (points.length >= 6) {
+            int minX = (int) Math.floor(Math.min(points[0], points[3]));
+            int minY = (int) Math.floor(Math.min(points[1], points[4]));
+            int minZ = (int) Math.floor(Math.min(points[2], points[5]));
+
+            int maxX = (int) Math.floor(Math.max(points[0], points[3]));
+            int maxY = (int) Math.floor(Math.max(points[1], points[4]));
+            int maxZ = (int) Math.floor(Math.max(points[2], points[5]));
+
+            Vec3i lower = new Vec3i(minX, minY, minZ);
+            Vec3i upper = new Vec3i(maxX, maxY, maxZ);
+            int length = Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ));
+
+            return new CuboidShape(lower, upper, length);
+        } else if (points.length >= 3) {
+            Vec3i pos = new Vec3i((int) Math.floor(points[0]), (int) Math.floor(points[1]), (int) Math.floor(points[2]));
+            return new CuboidShape(pos, pos, 0);
+        }
+
+        return null;
     }
 }
