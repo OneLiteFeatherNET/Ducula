@@ -1,0 +1,113 @@
+package net.onelitefeather.ducula.client.render.slice;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.core.Vec3i;
+import net.onelitefeather.ducula.region.Region;
+import net.onelitefeather.ducula.region.shape.PolygonShape;
+import org.joml.Matrix4f;
+
+import java.util.List;
+
+/**
+ * Render slice responsible for rendering {@link PolygonShape} regions.
+ *
+ * @author theEvilReaper
+ * @version 1.0.0
+ * @since 1.0.0
+ */
+public class PolygonRenderSlice extends AbstractShapeRenderSlice<PolygonShape> {
+
+    @Override
+    public void renderOutline(
+            PoseStack.Pose pose,
+            VertexConsumer consumer,
+            Region region,
+            PolygonShape polygon
+    ) {
+        List<Vec3i> vertices = polygon.vertices();
+        int n = vertices.size();
+        if (n < 2) {
+            return;
+        }
+
+        float[] c = getOutlineColorComponents(region);
+        float r = c[0], g = c[1], b = c[2], a = c[3];
+
+        float y1 = (float) polygon.yMin();
+        float y2 = (float) polygon.yMax();
+
+        for (int i = 0; i < n; i++) {
+            Vec3i v1 = vertices.get(i);
+            Vec3i v2 = vertices.get((i + 1) % n);
+
+            float x1 = v1.getX();
+            float z1 = v1.getZ();
+            float x2 = v2.getX();
+            float z2 = v2.getZ();
+
+            // Bottom edge
+            renderLine(pose, consumer, x1, y1, z1, x2, y1, z2, r, g, b, a);
+            // Top edge
+            renderLine(pose, consumer, x1, y2, z1, x2, y2, z2, r, g, b, a);
+            // Vertical pillar
+            renderLine(pose, consumer, x1, y1, z1, x1, y2, z1, r, g, b, a);
+        }
+    }
+
+    @Override
+    public void renderFaces(
+            PoseStack.Pose pose,
+            VertexConsumer consumer,
+            Region region,
+            PolygonShape polygon
+    ) {
+        List<Vec3i> vertices = polygon.vertices();
+        int n = vertices.size();
+        if (n < 3) {
+            return;
+        }
+
+        float[] c = getFaceColorComponents(region);
+        float r = c[0], g = c[1], b = c[2], a = c[3];
+
+        Matrix4f matrix = pose.pose();
+        float y1 = (float) polygon.yMin();
+        float y2 = (float) polygon.yMax();
+
+        // Side walls (quads for each perimeter edge)
+        for (int i = 0; i < n; i++) {
+            Vec3i v1 = vertices.get(i);
+            Vec3i v2 = vertices.get((i + 1) % n);
+
+            float x1 = v1.getX();
+            float z1 = v1.getZ();
+            float x2 = v2.getX();
+            float z2 = v2.getZ();
+
+            renderQuad(consumer, matrix, x1, y1, z1, x2, y1, z2, x2, y2, z2, x1, y2, z1, r, g, b, a);
+        }
+
+        // Bottom & Top faces (triangulation via fan from first vertex)
+        Vec3i v0 = vertices.get(0);
+        float x0 = v0.getX();
+        float z0 = v0.getZ();
+
+        for (int i = 1; i < n - 1; i++) {
+            Vec3i v1 = vertices.get(i);
+            Vec3i v2 = vertices.get(i + 1);
+
+            // Bottom triangle
+            consumer.addVertex(matrix, x0, y1, z0).setColor(r, g, b, a);
+            consumer.addVertex(matrix, (float) v1.getX(), y1, (float) v1.getZ()).setColor(r, g, b, a);
+            consumer.addVertex(matrix, (float) v2.getX(), y1, (float) v2.getZ()).setColor(r, g, b, a);
+            consumer.addVertex(matrix, x0, y1, z0).setColor(r, g, b, a);
+
+            // Top triangle
+            consumer.addVertex(matrix, x0, y2, z0).setColor(r, g, b, a);
+            consumer.addVertex(matrix, (float) v2.getX(), y2, (float) v2.getZ()).setColor(r, g, b, a);
+            consumer.addVertex(matrix, (float) v1.getX(), y2, (float) v1.getZ()).setColor(r, g, b, a);
+            consumer.addVertex(matrix, x0, y2, z0).setColor(r, g, b, a);
+        }
+    }
+}
