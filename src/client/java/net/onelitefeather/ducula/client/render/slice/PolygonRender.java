@@ -7,6 +7,7 @@ import net.onelitefeather.ducula.region.Region;
 import net.onelitefeather.ducula.region.shape.PolygonShape;
 import org.joml.Matrix4f;
 
+import java.awt.Color;
 import java.util.List;
 
 /**
@@ -16,7 +17,7 @@ import java.util.List;
  * @version 1.0.0
  * @since 1.0.0
  */
-public class PolygonRenderSlice extends AbstractShapeRenderSlice<PolygonShape> {
+public class PolygonRender extends AbstractShapeRender<PolygonShape> {
 
     @Override
     public void renderOutline(
@@ -27,13 +28,9 @@ public class PolygonRenderSlice extends AbstractShapeRenderSlice<PolygonShape> {
     ) {
         List<Vec3i> vertices = polygon.vertices();
         int n = vertices.size();
-        if (n < 2) {
-            return;
-        }
+        if (n < 2) return;
 
-        float[] c = getOutlineColorComponents(region);
-        float r = c[0], g = c[1], b = c[2], a = c[3];
-
+        Color color = getOutlineColor(region);
         float y1 = (float) polygon.yMin();
         float y2 = (float) polygon.yMax();
 
@@ -47,11 +44,15 @@ public class PolygonRenderSlice extends AbstractShapeRenderSlice<PolygonShape> {
             float z2 = v2.getZ();
 
             // Bottom edge
-            renderLine(pose, consumer, x1, y1, z1, x2, y1, z2, r, g, b, a);
+            renderLine(pose, consumer, x1, y1, z1, x2, y1, z2, color);
             // Top edge
-            renderLine(pose, consumer, x1, y2, z1, x2, y2, z2, r, g, b, a);
+            renderLine(pose, consumer, x1, y2, z1, x2, y2, z2, color);
             // Vertical pillar
-            renderLine(pose, consumer, x1, y1, z1, x1, y2, z1, r, g, b, a);
+            renderLine(pose, consumer, x1, y1, z1, x1, y2, z1, color);
+
+            // 3D Corner marker cubes at bottom and top vertex
+            renderCornerMarkerOutline(pose, consumer, x1, y1, z1, color);
+            renderCornerMarkerOutline(pose, consumer, x1, y2, z1, color);
         }
     }
 
@@ -68,8 +69,8 @@ public class PolygonRenderSlice extends AbstractShapeRenderSlice<PolygonShape> {
             return;
         }
 
-        float[] c = getFaceColorComponents(region);
-        float r = c[0], g = c[1], b = c[2], a = c[3];
+        Color color = getFaceColor(region);
+        int r = color.getRed(), g = color.getGreen(), b = color.getBlue(), a = color.getAlpha();
 
         Matrix4f matrix = pose.pose();
         float y1 = (float) polygon.yMin();
@@ -85,13 +86,16 @@ public class PolygonRenderSlice extends AbstractShapeRenderSlice<PolygonShape> {
             float x2 = v2.getX();
             float z2 = v2.getZ();
 
-            renderQuad(consumer, matrix, x1, y1, z1, x2, y1, z2, x2, y2, z2, x1, y2, z1, r, g, b, a);
+            renderQuad(consumer, matrix, x1, y1, z1, x2, y1, z2, x2, y2, z2, x1, y2, z1, color);
+
+            // 3D Corner marker cube faces at bottom and top vertex
+            renderCornerMarkerFaces(consumer, matrix, x1, y1, z1, color);
+            renderCornerMarkerFaces(consumer, matrix, x1, y2, z1, color);
         }
 
         // Bottom & Top faces (triangulation via fan from first vertex)
         Vec3i v0 = vertices.get(0);
-        float x0 = v0.getX();
-        float z0 = v0.getZ();
+        float x0 = v0.getX(), z0 = v0.getZ();
 
         for (int i = 1; i < n - 1; i++) {
             Vec3i v1 = vertices.get(i);

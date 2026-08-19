@@ -3,10 +3,10 @@ package net.onelitefeather.ducula.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.core.Vec3i;
-import net.onelitefeather.ducula.client.render.slice.CuboidRenderSlice;
-import net.onelitefeather.ducula.client.render.slice.PointRenderSlice;
-import net.onelitefeather.ducula.client.render.slice.PolygonRenderSlice;
-import net.onelitefeather.ducula.client.render.slice.ShapeRenderSlice;
+import net.onelitefeather.ducula.client.render.slice.CuboidRender;
+import net.onelitefeather.ducula.client.render.slice.PointRender;
+import net.onelitefeather.ducula.client.render.slice.PolygonRender;
+import net.onelitefeather.ducula.client.render.slice.ShapeRender;
 import net.onelitefeather.ducula.client.service.RegionStoreService;
 import net.onelitefeather.ducula.region.Region;
 import net.onelitefeather.ducula.region.shape.CuboidShape;
@@ -38,13 +38,13 @@ class RegionRendererTest {
     @Test
     void testDefaultSlicesRegistered() {
         assertNotNull(regionRenderer.getSlice(CuboidShape.class));
-        assertInstanceOf(CuboidRenderSlice.class, regionRenderer.getSlice(CuboidShape.class));
+        assertInstanceOf(CuboidRender.class, regionRenderer.getSlice(CuboidShape.class));
 
         assertNotNull(regionRenderer.getSlice(PolygonShape.class));
-        assertInstanceOf(PolygonRenderSlice.class, regionRenderer.getSlice(PolygonShape.class));
+        assertInstanceOf(PolygonRender.class, regionRenderer.getSlice(PolygonShape.class));
 
         assertNotNull(regionRenderer.getSlice(PointShape.class));
-        assertInstanceOf(PointRenderSlice.class, regionRenderer.getSlice(PointShape.class));
+        assertInstanceOf(PointRender.class, regionRenderer.getSlice(PointShape.class));
     }
 
     @Test
@@ -58,7 +58,7 @@ class RegionRendererTest {
             public boolean intersect3D(Vec3i position) { return false; }
         }
 
-        ShapeRenderSlice<DummyShape> dummySlice = new ShapeRenderSlice<>() {
+        ShapeRender<DummyShape> dummySlice = new ShapeRender<>() {
             @Override
             public void renderOutline(PoseStack.Pose pose, VertexConsumer consumer, Region region, DummyShape shape) {}
             @Override
@@ -79,7 +79,7 @@ class RegionRendererTest {
         AtomicBoolean outlineCalled = new AtomicBoolean(false);
         AtomicBoolean facesCalled = new AtomicBoolean(false);
 
-        ShapeRenderSlice<CuboidShape> mockSlice = new ShapeRenderSlice<>() {
+        ShapeRender<CuboidShape> mockSlice = new ShapeRender<>() {
             @Override
             public void renderOutline(PoseStack.Pose pose, VertexConsumer consumer, Region region, CuboidShape shape) {
                 outlineCalled.set(true);
@@ -152,12 +152,12 @@ class RegionRendererTest {
 
         RecordingVertexConsumer lineConsumer = new RecordingVertexConsumer();
         regionRenderer.renderRegionOutline(pose, lineConsumer, region);
-        assertEquals(24, lineConsumer.vertexCount, "Cuboid wireframe should have 12 lines = 24 vertices");
-        assertEquals(24, lineConsumer.lineWidthSetCount);
+        assertTrue(lineConsumer.vertexCount > 24, "Cuboid wireframe with corner markers should have > 24 vertices");
+        assertEquals(lineConsumer.vertexCount, lineConsumer.lineWidthSetCount);
 
         RecordingVertexConsumer faceConsumer = new RecordingVertexConsumer();
         regionRenderer.renderRegionFaces(pose, faceConsumer, region);
-        assertEquals(24, faceConsumer.vertexCount, "Cuboid faces should have 6 quads = 24 vertices");
+        assertTrue(faceConsumer.vertexCount > 24, "Cuboid faces with corner markers should have > 24 vertices");
     }
 
     @Test

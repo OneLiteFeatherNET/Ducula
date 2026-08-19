@@ -7,10 +7,10 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.Vec3;
-import net.onelitefeather.ducula.client.render.slice.CuboidRenderSlice;
-import net.onelitefeather.ducula.client.render.slice.PointRenderSlice;
-import net.onelitefeather.ducula.client.render.slice.PolygonRenderSlice;
-import net.onelitefeather.ducula.client.render.slice.ShapeRenderSlice;
+import net.onelitefeather.ducula.client.render.slice.CuboidRender;
+import net.onelitefeather.ducula.client.render.slice.PointRender;
+import net.onelitefeather.ducula.client.render.slice.PolygonRender;
+import net.onelitefeather.ducula.client.render.slice.ShapeRender;
 import net.onelitefeather.ducula.client.service.RegionStoreService;
 import net.onelitefeather.ducula.region.Region;
 import net.onelitefeather.ducula.region.shape.CuboidShape;
@@ -25,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * World renderer that submits custom geometries for active regions.
- * Rendering logic for concrete shapes is delegated to modular {@link ShapeRenderSlice} instances.
+ * Rendering logic for concrete shapes is delegated to modular {@link ShapeRender} instances.
  *
  * @author theEvilReaper
  * @version 1.0.0
@@ -34,26 +34,26 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RegionRenderer {
 
     private final RegionStoreService regionStore;
-    private final Map<Class<? extends Shape>, ShapeRenderSlice<?>> renderSlices = new ConcurrentHashMap<>();
+    private final Map<Class<? extends Shape>, ShapeRender<?>> renderSlices = new ConcurrentHashMap<>();
     private boolean enabled;
 
     public RegionRenderer(RegionStoreService regionStore) {
         this.regionStore = regionStore;
         this.enabled = true;
 
-        registerSlice(CuboidShape.class, new CuboidRenderSlice());
-        registerSlice(PolygonShape.class, new PolygonRenderSlice());
-        registerSlice(PointShape.class, new PointRenderSlice());
+        registerSlice(CuboidShape.class, new CuboidRender());
+        registerSlice(PolygonShape.class, new PolygonRender());
+        registerSlice(PointShape.class, new PointRender());
     }
 
     /**
-     * Registers a custom {@link ShapeRenderSlice} for a specific shape class.
+     * Registers a custom {@link ShapeRender} for a specific shape class.
      *
      * @param shapeClass the shape class
      * @param slice the render slice
      * @param <T> the shape type
      */
-    public <T extends Shape> void registerSlice(Class<T> shapeClass, ShapeRenderSlice<T> slice) {
+    public <T extends Shape> void registerSlice(Class<T> shapeClass, ShapeRender<T> slice) {
         this.renderSlices.put(shapeClass, slice);
     }
 
@@ -67,15 +67,15 @@ public class RegionRenderer {
     }
 
     /**
-     * Returns the registered {@link ShapeRenderSlice} for the given shape class.
+     * Returns the registered {@link ShapeRender} for the given shape class.
      *
      * @param shapeClass the shape class
      * @param <T> the shape type
      * @return the render slice, or null if none registered
      */
     @SuppressWarnings("unchecked")
-    public <T extends Shape> @Nullable ShapeRenderSlice<T> getSlice(Class<T> shapeClass) {
-        return (ShapeRenderSlice<T>) this.renderSlices.get(shapeClass);
+    public <T extends Shape> @Nullable ShapeRender<T> getSlice(Class<T> shapeClass) {
+        return (ShapeRender<T>) this.renderSlices.get(shapeClass);
     }
 
     /**
@@ -131,7 +131,7 @@ public class RegionRenderer {
             Region region
     ) {
         Shape shape = region.shape();
-        ShapeRenderSlice<T> slice = (ShapeRenderSlice<T>) this.renderSlices.get(shape.getClass());
+        ShapeRender<T> slice = (ShapeRender<T>) this.renderSlices.get(shape.getClass());
         if (slice != null) {
             slice.renderOutline(pose, consumer, region, (T) shape);
         }
@@ -144,7 +144,7 @@ public class RegionRenderer {
             Region region
     ) {
         Shape shape = region.shape();
-        ShapeRenderSlice<T> slice = (ShapeRenderSlice<T>) this.renderSlices.get(shape.getClass());
+        ShapeRender<T> slice = (ShapeRender<T>) this.renderSlices.get(shape.getClass());
         if (slice != null) {
             slice.renderFaces(pose, consumer, region, (T) shape);
         }

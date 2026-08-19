@@ -1,0 +1,174 @@
+package net.onelitefeather.ducula.client.render.slice;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.onelitefeather.ducula.region.Region;
+import net.onelitefeather.ducula.region.shape.Shape;
+import org.joml.Matrix4f;
+
+import java.awt.Color;
+
+/**
+ * Base abstract class providing common vertex and rendering helper methods for {@link ShapeRender} implementations.
+ *
+ * @param <T> the shape type
+ * @author theEvilReaper
+ * @version 1.0.0
+ * @since 1.0.0
+ */
+public abstract class AbstractShapeRender<T extends Shape> implements ShapeRender<T> {
+
+    protected static final float DEFAULT_LINE_WIDTH = 2.0f;
+    protected static final float CORNER_LINE_WIDTH = 2.5f;
+    protected static final float CORNER_MARKER_SIZE = 0.12f;
+    protected static final float MIN_OUTLINE_ALPHA = 0.85f;
+    protected static final float FACE_ALPHA_MULTIPLIER = 0.3f;
+    protected static final float MAX_FACE_ALPHA = 0.3f;
+
+    protected Color getOutlineColor(Region region) {
+        Color c = region.color();
+        float alpha = Math.max(c.getAlpha() / 255.0f, MIN_OUTLINE_ALPHA);
+        return new Color(c.getRed() / 255.0f, c.getGreen() / 255.0f, c.getBlue() / 255.0f, alpha);
+    }
+
+    protected Color getFaceColor(Region region) {
+        Color c = region.color();
+        float alpha = Math.min((c.getAlpha() / 255.0f) * FACE_ALPHA_MULTIPLIER, MAX_FACE_ALPHA);
+        return new Color(c.getRed() / 255.0f, c.getGreen() / 255.0f, c.getBlue() / 255.0f, alpha);
+    }
+
+    protected void renderLine(
+            PoseStack.Pose pose,
+            VertexConsumer consumer,
+            float x1, float y1, float z1,
+            float x2, float y2, float z2,
+            Color color
+    ) {
+        renderLine(pose, consumer, x1, y1, z1, x2, y2, z2, color, DEFAULT_LINE_WIDTH);
+    }
+
+    protected void renderLine(
+            PoseStack.Pose pose,
+            VertexConsumer consumer,
+            float x1, float y1, float z1,
+            float x2, float y2, float z2,
+            Color color,
+            float lineWidth
+    ) {
+        Matrix4f matrix = pose.pose();
+        float dx = x2 - x1;
+        float dy = y2 - y1;
+        float dz = z2 - z1;
+        float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        float nx = len > 0 ? dx / len : 0.0f;
+        float ny = len > 0 ? dy / len : 1.0f;
+        float nz = len > 0 ? dz / len : 0.0f;
+
+        int r = color.getRed(), g = color.getGreen(), b = color.getBlue(), a = color.getAlpha();
+
+        consumer.addVertex(matrix, x1, y1, z1)
+                .setColor(r, g, b, a)
+                .setNormal(pose, nx, ny, nz)
+                .setLineWidth(lineWidth);
+        consumer.addVertex(matrix, x2, y2, z2)
+                .setColor(r, g, b, a)
+                .setNormal(pose, nx, ny, nz)
+                .setLineWidth(lineWidth);
+    }
+
+    protected void renderQuad(
+            VertexConsumer consumer,
+            Matrix4f matrix,
+            float x1, float y1, float z1,
+            float x2, float y2, float z2,
+            float x3, float y3, float z3,
+            float x4, float y4, float z4,
+            Color color
+    ) {
+        int r = color.getRed(), g = color.getGreen(), b = color.getBlue(), a = color.getAlpha();
+        consumer.addVertex(matrix, x1, y1, z1).setColor(r, g, b, a);
+        consumer.addVertex(matrix, x2, y2, z2).setColor(r, g, b, a);
+        consumer.addVertex(matrix, x3, y3, z3).setColor(r, g, b, a);
+        consumer.addVertex(matrix, x4, y4, z4).setColor(r, g, b, a);
+    }
+
+    protected void renderBoxOutline(
+            PoseStack.Pose pose,
+            VertexConsumer consumer,
+            float minX, float minY, float minZ,
+            float maxX, float maxY, float maxZ,
+            Color color
+    ) {
+        // Bottom rectangle
+        renderLine(pose, consumer, minX, minY, minZ, maxX, minY, minZ, color);
+        renderLine(pose, consumer, maxX, minY, minZ, maxX, minY, maxZ, color);
+        renderLine(pose, consumer, maxX, minY, maxZ, minX, minY, maxZ, color);
+        renderLine(pose, consumer, minX, minY, maxZ, minX, minY, minZ, color);
+
+        // Top rectangle
+        renderLine(pose, consumer, minX, maxY, minZ, maxX, maxY, minZ, color);
+        renderLine(pose, consumer, maxX, maxY, minZ, maxX, maxY, maxZ, color);
+        renderLine(pose, consumer, maxX, maxY, maxZ, minX, maxY, maxZ, color);
+        renderLine(pose, consumer, minX, maxY, maxZ, minX, maxY, minZ, color);
+
+        // Vertical pillars
+        renderLine(pose, consumer, minX, minY, minZ, minX, maxY, minZ, color);
+        renderLine(pose, consumer, maxX, minY, minZ, maxX, maxY, minZ, color);
+        renderLine(pose, consumer, maxX, minY, maxZ, maxX, maxY, maxZ, color);
+        renderLine(pose, consumer, minX, minY, maxZ, minX, maxY, maxZ, color);
+    }
+
+    protected void renderBoxFaces(
+            VertexConsumer consumer,
+            Matrix4f matrix,
+            float minX, float minY, float minZ,
+            float maxX, float maxY, float maxZ,
+            Color color
+    ) {
+        // Bottom face (y1)
+        renderQuad(consumer, matrix, minX, minY, minZ, maxX, minY, minZ, maxX, minY, maxZ, minX, minY, maxZ, color);
+
+        // Top face (y2)
+        renderQuad(consumer, matrix, minX, maxY, maxZ, maxX, maxY, maxZ, maxX, maxY, minZ, minX, maxY, minZ, color);
+
+        // North face (z1)
+        renderQuad(consumer, matrix, minX, minY, minZ, minX, maxY, minZ, maxX, maxY, minZ, maxX, minY, minZ, color);
+
+        // South face (z2)
+        renderQuad(consumer, matrix, maxX, minY, maxZ, maxX, maxY, maxZ, minX, maxY, maxZ, minX, minY, maxZ, color);
+
+        // West face (x1)
+        renderQuad(consumer, matrix, minX, minY, maxZ, minX, maxY, maxZ, minX, maxY, minZ, minX, minY, minZ, color);
+
+        // East face (x2)
+        renderQuad(consumer, matrix, maxX, minY, minZ, maxX, maxY, minZ, maxX, maxY, maxZ, maxX, minY, maxZ, color);
+    }
+
+    protected void renderCornerMarkerOutline(
+            PoseStack.Pose pose,
+            VertexConsumer consumer,
+            float x, float y, float z,
+            Color color
+    ) {
+        renderBoxOutline(
+                pose, consumer,
+                x - CORNER_MARKER_SIZE, y - CORNER_MARKER_SIZE, z - CORNER_MARKER_SIZE,
+                x + CORNER_MARKER_SIZE, y + CORNER_MARKER_SIZE, z + CORNER_MARKER_SIZE,
+                color
+        );
+    }
+
+    protected void renderCornerMarkerFaces(
+            VertexConsumer consumer,
+            Matrix4f matrix,
+            float x, float y, float z,
+            Color color
+    ) {
+        renderBoxFaces(
+                consumer, matrix,
+                x - CORNER_MARKER_SIZE, y - CORNER_MARKER_SIZE, z - CORNER_MARKER_SIZE,
+                x + CORNER_MARKER_SIZE, y + CORNER_MARKER_SIZE, z + CORNER_MARKER_SIZE,
+                color
+        );
+    }
+}

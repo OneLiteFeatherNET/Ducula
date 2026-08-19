@@ -115,6 +115,11 @@ public class RegionStoreService {
                 if (Math.abs(yMax - yMin) < 0.001) {
                     yMax = yMin + 1.0;
                 }
+
+                double centerX = vertices.stream().mapToDouble(Vec3i::getX).average().orElse(0.0);
+                double centerZ = vertices.stream().mapToDouble(Vec3i::getZ).average().orElse(0.0);
+                vertices.sort(java.util.Comparator.comparingDouble(v -> Math.atan2(v.getZ() - centerZ, v.getX() - centerX)));
+
                 return new PolygonShape(vertices, yMin, yMax);
             }
         }

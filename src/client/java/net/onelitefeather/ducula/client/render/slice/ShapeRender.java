@@ -13,7 +13,7 @@ import net.onelitefeather.ducula.region.shape.Shape;
  * @version 1.0.0
  * @since 1.0.0
  */
-public interface ShapeRenderSlice<T extends Shape> {
+public interface ShapeRender<T extends Shape> {
 
     /**
      * Renders the wireframe outline for the given shape.
