@@ -20,4 +20,11 @@ class RegionTypeTest {
         assertNotNull(regionType, "Region type should not be null for protocol id: " + protocolId);
         assertEquals(protocolId, regionType.protocolId, "Protocol id should match the expected value");
     }
+
+    @Test
+    void testByShapeType() {
+        assertEquals(RegionType.CUBOID, RegionType.byShapeType((byte) 0x01));
+        assertEquals(RegionType.POINT, RegionType.byShapeType((byte) 0x05));
+        assertNull(RegionType.byShapeType((byte) 0x99));
+    }
 }

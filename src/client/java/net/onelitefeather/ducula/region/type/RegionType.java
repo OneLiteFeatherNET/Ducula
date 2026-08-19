@@ -13,20 +13,31 @@ import org.jetbrains.annotations.Nullable;
  */
 public enum RegionType {
 
-    POINT("point"),
-    CUBOID("cuboid");
+    POINT("point", (byte) 0x05),
+    CUBOID("cuboid", (byte) 0x01),
+    POLYGON("polygon", (byte) 0x02),
+    CYLINDER("cylinder", (byte) 0x03),
+    SPHERE("sphere", (byte) 0x04),
+    CUSTOM("custom", (byte) 0x06);
 
     private static final RegionType[] VALUES = values();
 
     final String protocolId;
+    final byte shapeType;
 
     /**
-     * Returns the region type by the given protocol id.
+     * Constructs a region type with the given protocol id and shape type.
      *
      * @param protocolId the protocol id of the region type
+     * @param shapeType the shape type byte
      */
-    RegionType(@NotNull String protocolId) {
+    RegionType(@NotNull String protocolId, byte shapeType) {
         this.protocolId = protocolId;
+        this.shapeType = shapeType;
+    }
+
+    public byte shapeType() {
+        return shapeType;
     }
 
     /**
@@ -44,5 +55,20 @@ public enum RegionType {
             }
         }
         return result;
+    }
+
+    /**
+     * Returns the region type which matches with the given shape type byte.
+     *
+     * @param shapeType the shape type byte
+     * @return the region type or null if no match was found
+     */
+    public static @Nullable RegionType byShapeType(byte shapeType) {
+        for (RegionType current : VALUES) {
+            if (current.shapeType == shapeType) {
+                return current;
+            }
+        }
+        return null;
     }
 }
