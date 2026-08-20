@@ -1,7 +1,6 @@
 package net.onelitefeather.ducula.region.shape;
 
-import net.minecraft.util.math.Vec3i;
-import org.jetbrains.annotations.NotNull;
+import net.minecraft.core.Vec3i;
 
 /**
  * The {@link PointShape} class represents a point in 3D space as a shape.
@@ -13,9 +12,9 @@ import org.jetbrains.annotations.NotNull;
  * @version 1.0.0
  * @since 0.1.0
  */
-public record PointShape(@NotNull Vec3i position) implements Shape {
+public record PointShape(Vec3i position) implements Shape {
     @Override
-    public int compareTo(@NotNull Shape o) {
+    public int compareTo(Shape o) {
         if (!(o instanceof PointShape(Vec3i position1))) {
             return -1; // or throw an exception if you prefer
         }
@@ -23,13 +22,13 @@ public record PointShape(@NotNull Vec3i position) implements Shape {
     }
 
     @Override
-    public boolean intersect2D(@NotNull Vec3i position) {
+    public boolean intersect2D(Vec3i position) {
         return this.position.getX() == position.getX() &&
                 this.position.getZ() == position.getZ();
     }
 
     @Override
-    public boolean intersect3D(@NotNull Vec3i position) {
+    public boolean intersect3D(Vec3i position) {
         return this.position.getX() == position.getX() &&
                 this.position.getY() == position.getY() &&
                 this.position.getZ() == position.getZ();
