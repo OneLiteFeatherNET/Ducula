@@ -1,7 +1,6 @@
 package net.onelitefeather.ducula.region.shape;
 
-import net.minecraft.util.math.Vec3i;
-import org.jetbrains.annotations.NotNull;
+import net.minecraft.core.Vec3i;
 
 /**
  * The {@link Intersect} interface is used to determine if a point intersects with a shape.
@@ -18,7 +17,7 @@ public interface Intersect {
      * @param position the position to check
      * @return true if the point intersects with the shape, false otherwise
      */
-    boolean intersect2D(@NotNull Vec3i position);
+    boolean intersect2D(Vec3i position);
 
     /**
      * Checks if the given point intersects with the shape in 3D.
@@ -26,5 +25,5 @@ public interface Intersect {
      * @param position the position to check
      * @return true if the point intersects with the shape, false otherwise
      */
-    boolean intersect3D(@NotNull Vec3i position);
+    boolean intersect3D(Vec3i position);
 }
