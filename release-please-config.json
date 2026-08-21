@@ -6,7 +6,14 @@
   "packages": {
     ".": {
       "package-name": "Ducula",
-      "changelog-path": "CHANGELOG.md"
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "build.gradle.kts"
+        }
+      ]
     }
-  }
+  },
+  "bootstrap-sha": "f6256efbc103f0b25e0a5f46840a41067fe3424a"
 }
