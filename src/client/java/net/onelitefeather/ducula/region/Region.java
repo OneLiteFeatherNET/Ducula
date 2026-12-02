@@ -65,6 +65,23 @@ public sealed interface Region permits DuculaRegion {
     @Nullable String label();
 
     /**
+     * Gets the flags of the region, see {@link RegionFlags}.
+     *
+     * @return the flags
+     */
+    byte flags();
+
+    /**
+     * Checks if the given flag is set for the region.
+     *
+     * @param flag the flag to check, see {@link RegionFlags}
+     * @return {@code true} if the flag is set
+     */
+    default boolean hasFlag(byte flag) {
+        return RegionFlags.has(flags(), flag);
+    }
+
+    /**
      * Builder interface for constructing instances of {@link Region}.
      *
      * @author theShadowsDust
@@ -108,6 +125,15 @@ public sealed interface Region permits DuculaRegion {
          */
         @Contract("_ -> this")
         Region.Builder label(@Nullable String label);
+
+        /**
+         * Sets the flags of the region.
+         *
+         * @param flags the flags, see {@link RegionFlags}
+         * @return this builder instance
+         */
+        @Contract("_ -> this")
+        Region.Builder flags(byte flags);
 
         /**
          * Builds the region instance with the specified properties.

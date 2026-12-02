@@ -14,9 +14,11 @@ import java.util.UUID;
  * @param type  the type of the region, which defines its behavior and properties
  * @param color the color of the region, used for rendering in the game
  * @param shape the shape of the region, which defines its area in the world
+ * @param label the label which is shown above the region or {@code null}
+ * @param flags the flags of the region, see {@link RegionFlags}
  * @author theEvilReaper
  * @version 1.0.0
  * @since 0.1.0
  */
-public record DuculaRegion(UUID id, RegionType type, Color color, Shape shape, @Nullable String label) implements Region {
+public record DuculaRegion(UUID id, RegionType type, Color color, Shape shape, @Nullable String label, byte flags) implements Region {
 }

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.core.Vec3i;
 import net.onelitefeather.ducula.region.Region;
+import net.onelitefeather.ducula.region.RegionFlags;
 import net.onelitefeather.ducula.region.shape.PolygonShape;
 import net.onelitefeather.ducula.region.type.RegionType;
 import org.junit.jupiter.api.Test;
@@ -86,6 +87,52 @@ class PolygonRenderTest {
 
         // Four side walls with four vertices each and two caps of two triangles with eight vertices each
         assertEquals(4 * 4 + 2 * 8, consumer.vertices.size());
+    }
+
+    @Test
+    void wallsOnlyLeavesOutTheBottomAndTopFaces() {
+        Region wallsOnly = Region.builder(RegionType.POLYGON)
+                .id(UUID.randomUUID())
+                .color(new Color(0x33, 0xCC, 0x33, 0xFF))
+                .shape(new PolygonShape(CORNERS, 64, 67))
+                .flags(RegionFlags.WALLS_ONLY)
+                .build();
+        RecordingConsumer consumer = new RecordingConsumer();
+        render.renderFaces(new PoseStack().last(), consumer, wallsOnly, (PolygonShape) wallsOnly.shape());
+
+        // Only the four side walls with four vertices each
+        assertEquals(4 * 4, consumer.vertices.size());
+    }
+
+    @Test
+    void wallsOnlyDrawsLighterWalls() {
+        Region wallsOnly = Region.builder(RegionType.POLYGON)
+                .id(UUID.randomUUID())
+                .color(new Color(0x33, 0xCC, 0x33, 0xFF))
+                .shape(new PolygonShape(CORNERS, 64, 67))
+                .flags(RegionFlags.WALLS_ONLY)
+                .build();
+        RecordingConsumer filled = new RecordingConsumer();
+        RecordingConsumer walls = new RecordingConsumer();
+        render.renderFaces(new PoseStack().last(), filled, region, (PolygonShape) region.shape());
+        render.renderFaces(new PoseStack().last(), walls, wallsOnly, (PolygonShape) wallsOnly.shape());
+
+        assertTrue(walls.vertices.getFirst().alpha() > 0, "Walls should stay visible");
+        assertTrue(walls.vertices.getFirst().alpha() < filled.vertices.getFirst().alpha(), "Walls should be lighter");
+    }
+
+    @Test
+    void outlineIsTheSameWithWallsOnly() {
+        Region wallsOnly = Region.builder(RegionType.POLYGON)
+                .id(UUID.randomUUID())
+                .color(new Color(0x33, 0xCC, 0x33, 0xFF))
+                .shape(new PolygonShape(CORNERS, 64, 67))
+                .flags(RegionFlags.WALLS_ONLY)
+                .build();
+        RecordingConsumer consumer = new RecordingConsumer();
+        render.renderOutline(new PoseStack().last(), consumer, wallsOnly, (PolygonShape) wallsOnly.shape());
+
+        assertEquals(outlineVertices().size(), consumer.vertices.size());
     }
 
     private List<Vertex> outlineVertices() {
