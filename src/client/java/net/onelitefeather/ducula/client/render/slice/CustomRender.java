@@ -38,7 +38,7 @@ public class CustomRender extends AbstractShapeRender<CustomShape> {
             renderLine(pose, consumer,
                     from.getX() + BLOCK_CENTER, from.getY() + BLOCK_TOP, from.getZ() + BLOCK_CENTER,
                     to.getX() + BLOCK_CENTER, to.getY() + BLOCK_TOP, to.getZ() + BLOCK_CENTER,
-                    region.color());
+                    region.color(), getLineWidth(region));
         }
     }
 

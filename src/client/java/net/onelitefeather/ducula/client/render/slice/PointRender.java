@@ -25,7 +25,7 @@ public class PointRender extends AbstractShapeRender<PointShape> {
             Region region,
             PointShape point
     ) {
-        renderBoxOutline(pose, consumer, getBounds(point), getOutlineColor(region));
+        renderBoxOutline(pose, consumer, getBounds(point), getOutlineColor(region), getLineWidth(region));
     }
 
     @Override

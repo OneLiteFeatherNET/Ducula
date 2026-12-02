@@ -135,6 +135,42 @@ class PolygonRenderTest {
         assertEquals(outlineVertices().size(), consumer.vertices.size());
     }
 
+    @Test
+    void highlightDrawsThickerAndOpaqueEdges() {
+        Region highlighted = polygon((byte) (RegionFlags.WALLS_ONLY | RegionFlags.HIGHLIGHT));
+        RecordingConsumer consumer = new RecordingConsumer();
+        render.renderOutline(new PoseStack().last(), consumer, highlighted, (PolygonShape) highlighted.shape());
+
+        Vertex edge = consumer.vertices.stream()
+                .filter(vertex -> vertex.lineWidth() != AbstractShapeRender.CORNER_LINE_WIDTH)
+                .findFirst()
+                .orElseThrow();
+        assertEquals(AbstractShapeRender.HIGHLIGHT_LINE_WIDTH, edge.lineWidth());
+        assertEquals(255, edge.alpha());
+    }
+
+    @Test
+    void highlightDrawsStrongerWalls() {
+        Region walls = polygon(RegionFlags.WALLS_ONLY);
+        Region highlighted = polygon((byte) (RegionFlags.WALLS_ONLY | RegionFlags.HIGHLIGHT));
+        RecordingConsumer normal = new RecordingConsumer();
+        RecordingConsumer strong = new RecordingConsumer();
+        render.renderFaces(new PoseStack().last(), normal, walls, (PolygonShape) walls.shape());
+        render.renderFaces(new PoseStack().last(), strong, highlighted, (PolygonShape) highlighted.shape());
+
+        assertEquals(normal.vertices.size(), strong.vertices.size(), "Highlight should keep the walls only");
+        assertTrue(strong.vertices.getFirst().alpha() > normal.vertices.getFirst().alpha());
+    }
+
+    private static Region polygon(byte flags) {
+        return Region.builder(RegionType.POLYGON)
+                .id(UUID.randomUUID())
+                .color(new Color(0x33, 0xCC, 0x33, 0xFF))
+                .shape(new PolygonShape(CORNERS, 64, 67))
+                .flags(flags)
+                .build();
+    }
+
     private List<Vertex> outlineVertices() {
         RecordingConsumer consumer = new RecordingConsumer();
         render.renderOutline(new PoseStack().last(), consumer, region, (PolygonShape) region.shape());
