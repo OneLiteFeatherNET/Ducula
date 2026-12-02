@@ -288,6 +288,42 @@ class RegionStoreServiceTest {
     }
 
     @Test
+    void testNewRegionHasNoHighlightChange() {
+        UUID id = UUID.randomUUID();
+        regionStore.addAndBuild(roomPayload(id, RegionFlags.HIGHLIGHT));
+
+        assertEquals(0, regionStore.get(id).orElseThrow().highlightChangedAt());
+    }
+
+    @Test
+    void testChangedHighlightIsRemembered() {
+        UUID id = UUID.randomUUID();
+        regionStore.addAndBuild(roomPayload(id, (byte) 0));
+        long before = System.currentTimeMillis();
+
+        regionStore.addAndBuild(roomPayload(id, RegionFlags.HIGHLIGHT));
+
+        assertTrue(regionStore.get(id).orElseThrow().highlightChangedAt() >= before);
+    }
+
+    @Test
+    void testSameHighlightKeepsTheTimeOfTheChange() {
+        UUID id = UUID.randomUUID();
+        regionStore.addAndBuild(roomPayload(id, (byte) 0));
+        regionStore.addAndBuild(roomPayload(id, RegionFlags.HIGHLIGHT));
+        long changedAt = regionStore.get(id).orElseThrow().highlightChangedAt();
+
+        regionStore.addAndBuild(roomPayload(id, RegionFlags.HIGHLIGHT));
+
+        assertEquals(changedAt, regionStore.get(id).orElseThrow().highlightChangedAt());
+    }
+
+    private static RegionAddPayload roomPayload(UUID id, byte flags) {
+        double[] points = new double[]{2.0, 64.0, 3.0, 2.0, 64.0, 3.0};
+        return new RegionAddPayload((byte) 0x10, id, null, (byte) 0x01, flags, Color.BLUE.getRGB(), 2, points, new byte[0]);
+    }
+
+    @Test
     void testAddAndBuildIgnoresAnEmptyLabel() {
         UUID id = UUID.randomUUID();
         double[] points = new double[]{2.0, 64.0, 3.0, 2.0, 64.0, 3.0};
