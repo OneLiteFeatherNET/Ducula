@@ -30,6 +30,7 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
     protected static final float MAX_WALL_ALPHA = 0.15f;
     protected static final float HIGHLIGHT_ALPHA_MULTIPLIER = 2.0f;
     protected static final float MAX_HIGHLIGHT_ALPHA = 0.45f;
+    protected static final long HIGHLIGHT_FADE_MILLIS = 200;
     protected static final float MARKER_BRIGHTNESS = 0.6f;
     protected static final float MARKER_GROWTH = 0.002f;
 
@@ -43,7 +44,8 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
      */
     protected Color getOutlineColor(Region region) {
         Color c = region.color();
-        float alpha = isHighlighted(region) ? 1.0f : Math.max(c.getAlpha() / 255.0f, MIN_OUTLINE_ALPHA);
+        float normal = Math.max(c.getAlpha() / 255.0f, MIN_OUTLINE_ALPHA);
+        float alpha = lerp(normal, 1.0f, highlightProgress(region));
         return new Color(c.getRed() / 255.0f, c.getGreen() / 255.0f, c.getBlue() / 255.0f, alpha);
     }
 
@@ -75,9 +77,8 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
         float multiplier = wallsOnly ? WALL_ALPHA_MULTIPLIER : FACE_ALPHA_MULTIPLIER;
         float max = wallsOnly ? MAX_WALL_ALPHA : MAX_FACE_ALPHA;
         float alpha = Math.min((c.getAlpha() / 255.0f) * multiplier, max);
-        if (isHighlighted(region)) {
-            alpha = Math.min(alpha * HIGHLIGHT_ALPHA_MULTIPLIER, MAX_HIGHLIGHT_ALPHA);
-        }
+        float highlighted = Math.min(alpha * HIGHLIGHT_ALPHA_MULTIPLIER, MAX_HIGHLIGHT_ALPHA);
+        alpha = lerp(alpha, highlighted, highlightProgress(region));
         return new Color(c.getRed() / 255.0f, c.getGreen() / 255.0f, c.getBlue() / 255.0f, alpha);
     }
 
@@ -108,7 +109,31 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
      * @return the width of the edges
      */
     protected static float getLineWidth(Region region) {
-        return isHighlighted(region) ? HIGHLIGHT_LINE_WIDTH : DEFAULT_LINE_WIDTH;
+        return lerp(DEFAULT_LINE_WIDTH, HIGHLIGHT_LINE_WIDTH, highlightProgress(region));
+    }
+
+    /**
+     * Returns how far the highlight of the region is shown, faded over {@link #HIGHLIGHT_FADE_MILLIS} after it changed.
+     *
+     * @param region the region
+     * @return {@code 0} if the region isn't highlighted, {@code 1} if it's fully highlighted
+     */
+    protected static float highlightProgress(Region region) {
+        return highlightProgress(region, System.currentTimeMillis());
+    }
+
+    static float highlightProgress(Region region, long now) {
+        boolean highlighted = isHighlighted(region);
+        long changedAt = region.highlightChangedAt();
+        if (changedAt == 0) {
+            return highlighted ? 1.0f : 0.0f;
+        }
+        float progress = Math.clamp((now - changedAt) / (float) HIGHLIGHT_FADE_MILLIS, 0.0f, 1.0f);
+        return highlighted ? progress : 1.0f - progress;
+    }
+
+    private static float lerp(float from, float to, float progress) {
+        return from + (to - from) * progress;
     }
 
     protected void renderLine(

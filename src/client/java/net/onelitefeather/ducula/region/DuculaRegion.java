@@ -16,9 +16,10 @@ import java.util.UUID;
  * @param shape the shape of the region, which defines its area in the world
  * @param label the label which is shown above the region or {@code null}
  * @param flags the flags of the region, see {@link RegionFlags}
+ * @param highlightChangedAt the time in milliseconds when the highlight last changed, {@code 0} if it never changed
  * @author theEvilReaper
  * @version 1.0.0
  * @since 0.1.0
  */
-public record DuculaRegion(UUID id, RegionType type, Color color, Shape shape, @Nullable String label, byte flags) implements Region {
+public record DuculaRegion(UUID id, RegionType type, Color color, Shape shape, @Nullable String label, byte flags, long highlightChangedAt) implements Region {
 }

@@ -35,7 +35,7 @@ public class RegionStoreService {
     }
 
     public void addAndBuild(RegionAddPayload payload) {
-        Region region = createRegionFromPayload(payload);
+        Region region = createRegionFromPayload(payload, highlightChangedAt(payload));
         if (region != null) {
             this.add(region);
             DuculaModClient.LOGGER.info("Successfully added region to store: id={}, type={}, shape={}, totalRegions={}",
@@ -72,7 +72,26 @@ public class RegionStoreService {
         return this.regions.size();
     }
 
-    private @Nullable Region createRegionFromPayload(RegionAddPayload payload) {
+    /**
+     * Returns the time when the highlight of the region changed. A region which replaces another one with a different
+     * highlight gets the current time, so the change is faded. Otherwise the time of the replaced region is kept.
+     *
+     * @param payload the payload of the new region
+     * @return the time in milliseconds or {@code 0} if the highlight never changed
+     */
+    private long highlightChangedAt(RegionAddPayload payload) {
+        Region previous = this.regions.get(payload.regionId());
+        if (previous == null) {
+            return 0;
+        }
+        boolean highlighted = RegionFlags.has(payload.flags(), RegionFlags.HIGHLIGHT);
+        if (previous.hasFlag(RegionFlags.HIGHLIGHT) != highlighted) {
+            return System.currentTimeMillis();
+        }
+        return previous.highlightChangedAt();
+    }
+
+    private @Nullable Region createRegionFromPayload(RegionAddPayload payload, long highlightChangedAt) {
         RegionType regionType = RegionType.byShapeType(payload.shapeType());
         if (regionType == null) {
             regionType = RegionType.CUBOID;
@@ -91,6 +110,7 @@ public class RegionStoreService {
                 .shape(shape)
                 .label(readLabel(payload))
                 .flags(payload.flags())
+                .highlightChangedAt(highlightChangedAt)
                 .build();
     }
 
