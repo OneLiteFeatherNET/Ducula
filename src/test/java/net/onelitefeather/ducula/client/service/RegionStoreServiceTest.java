@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.awt.Color;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 
@@ -182,6 +183,41 @@ class RegionStoreServiceTest {
                 new Vec3i(5, 64, 0),
                 new Vec3i(5, 64, 3)
         ), ((CustomShape) region.shape()).points());
+    }
+
+    @Test
+    void testAddAndBuildLabeledPayloadKeepsTheLabel() {
+        UUID id = UUID.randomUUID();
+        double[] points = new double[]{2.0, 64.0, 3.0, 2.0, 64.0, 3.0};
+        regionStore.addAndBuild(new RegionAddPayload(
+                (byte) 0x10, id, null, (byte) 0x01, (byte) 0x06, Color.BLUE.getRGB(), 2, points,
+                "#2 Küche".getBytes(StandardCharsets.UTF_8)
+        ));
+
+        assertEquals("#2 Küche", regionStore.get(id).orElseThrow().label());
+    }
+
+    @Test
+    void testAddAndBuildIgnoresMetadataWithoutLabelFlag() {
+        UUID id = UUID.randomUUID();
+        double[] points = new double[]{2.0, 64.0, 3.0, 2.0, 64.0, 3.0};
+        regionStore.addAndBuild(new RegionAddPayload(
+                (byte) 0x10, id, null, (byte) 0x01, (byte) 0x02, Color.BLUE.getRGB(), 2, points,
+                "#2".getBytes(StandardCharsets.UTF_8)
+        ));
+
+        assertNull(regionStore.get(id).orElseThrow().label());
+    }
+
+    @Test
+    void testAddAndBuildIgnoresAnEmptyLabel() {
+        UUID id = UUID.randomUUID();
+        double[] points = new double[]{2.0, 64.0, 3.0, 2.0, 64.0, 3.0};
+        regionStore.addAndBuild(new RegionAddPayload(
+                (byte) 0x10, id, null, (byte) 0x01, (byte) 0x04, Color.BLUE.getRGB(), 2, points, new byte[0]
+        ));
+
+        assertNull(regionStore.get(id).orElseThrow().label());
     }
 
     @Test
