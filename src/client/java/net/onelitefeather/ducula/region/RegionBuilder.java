@@ -2,6 +2,7 @@ package net.onelitefeather.ducula.region;
 
 import net.onelitefeather.ducula.region.shape.Shape;
 import net.onelitefeather.ducula.region.type.RegionType;
+import org.jetbrains.annotations.Nullable;
 
 import java.awt.*;
 import java.util.UUID;
@@ -12,6 +13,7 @@ public final class RegionBuilder implements Region.Builder {
     private UUID id;
     private Color color;
     private Shape shape;
+    private @Nullable String label;
 
     public RegionBuilder(RegionType type) {
         this.type = type;
@@ -48,7 +50,13 @@ public final class RegionBuilder implements Region.Builder {
      * {@inheritDoc}
      */
     @Override
+    public Region.Builder label(@Nullable String label) {
+        this.label = label;
+        return this;
+    }
+
+    @Override
     public Region build() {
-        return new DuculaRegion(id, type, color, shape);
+        return new DuculaRegion(id, type, color, shape, label);
     }
 }

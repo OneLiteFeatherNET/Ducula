@@ -3,6 +3,7 @@ package net.onelitefeather.ducula.region;
 import net.onelitefeather.ducula.region.shape.Shape;
 import net.onelitefeather.ducula.region.type.RegionType;
 import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.Nullable;
 
 import java.awt.*;
 import java.util.UUID;
@@ -57,6 +58,13 @@ public sealed interface Region permits DuculaRegion {
     Shape shape();
 
     /**
+     * Gets the label which is shown above the region.
+     *
+     * @return the label or {@code null} if the region has none
+     */
+    @Nullable String label();
+
+    /**
      * Builder interface for constructing instances of {@link Region}.
      *
      * @author theShadowsDust
@@ -91,6 +99,15 @@ public sealed interface Region permits DuculaRegion {
          */
         @Contract("_ -> this")
         Region.Builder shape(Shape shape);
+
+        /**
+         * Sets the label which is shown above the region.
+         *
+         * @param label the label or {@code null} for none
+         * @return this builder instance
+         */
+        @Contract("_ -> this")
+        Region.Builder label(@Nullable String label);
 
         /**
          * Builds the region instance with the specified properties.
