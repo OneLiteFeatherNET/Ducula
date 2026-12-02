@@ -4,6 +4,7 @@ import net.minecraft.core.Vec3i;
 import net.onelitefeather.ducula.client.network.packet.RegionAddPayload;
 import net.onelitefeather.ducula.region.Region;
 import net.onelitefeather.ducula.region.shape.CuboidShape;
+import net.onelitefeather.ducula.region.shape.CustomShape;
 import net.onelitefeather.ducula.region.shape.PointShape;
 import net.onelitefeather.ducula.region.shape.PolygonShape;
 import net.onelitefeather.ducula.region.type.RegionType;
@@ -159,6 +160,28 @@ class RegionStoreServiceTest {
         assertEquals(4, polygon.vertices().size());
         assertEquals(64.0, polygon.yMin());
         assertEquals(65.0, polygon.yMax());
+    }
+
+    @Test
+    void testAddAndBuildCustomPayloadKeepsAllPointsInOrder() {
+        UUID id = UUID.randomUUID();
+        double[] points = new double[]{
+                0.0, 64.0, 0.0,
+                5.0, 64.0, 0.0,
+                5.0, 64.0, 3.0
+        };
+        regionStore.addAndBuild(new RegionAddPayload(
+                (byte) 0x10, id, null, (byte) 0x06, (byte) 0x02, Color.BLUE.getRGB(), 3, points, new byte[0]
+        ));
+
+        Region region = regionStore.get(id).orElseThrow();
+        assertEquals(RegionType.CUSTOM, region.type());
+        assertInstanceOf(CustomShape.class, region.shape());
+        assertEquals(List.of(
+                new Vec3i(0, 64, 0),
+                new Vec3i(5, 64, 0),
+                new Vec3i(5, 64, 3)
+        ), ((CustomShape) region.shape()).points());
     }
 
     @Test
