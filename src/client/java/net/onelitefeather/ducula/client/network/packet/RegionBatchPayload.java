@@ -11,6 +11,8 @@ import java.util.List;
 public record RegionBatchPayload(byte packetType, int regionCount, List<RegionAddPayload> regions) implements CustomPacketPayload {
 
     private static final Identifier CHANNEL = Identifier.fromNamespaceAndPath("ducula", "region_batch");
+    // The entries of a batch are sent without a packet type, they are regular region adds
+    private static final byte REGION_ADD = 0x10;
 
     public static final CustomPacketPayload.Type<RegionBatchPayload> PAYLOAD_TYPE = new CustomPacketPayload.Type<>(CHANNEL);
 
@@ -29,7 +31,7 @@ public record RegionBatchPayload(byte packetType, int regionCount, List<RegionAd
         int count = input.readVarInt();
         List<RegionAddPayload> list = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            list.add(RegionAddPayload.read(input));
+            list.add(RegionAddPayload.readBody(input, REGION_ADD));
         }
         return list;
     }
@@ -39,7 +41,7 @@ public record RegionBatchPayload(byte packetType, int regionCount, List<RegionAd
         output.writeVarInt(this.regions() != null ? this.regions().size() : this.regionCount());
         if (this.regions() != null) {
             for (RegionAddPayload region : this.regions()) {
-                region.write(output);
+                region.writeBody(output);
             }
         }
     }
