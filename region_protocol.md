@@ -26,16 +26,21 @@ Minestom Server                     Fabric Client
 
 ---
 
-## Channel
+## Channels
 
-Registriert unter folgendem Namespace:
+Jeder Pakettyp hat einen eigenen Plugin-Message-Channel im Namespace `ducula`:
 
-```
-mygame:regions
-```
+| Channel | Richtung | Paket |
+|---|---|---|
+| `ducula:handshake` | C → S | `HELLO` |
+| `ducula:helloack` | S → C | `HELLO_ACK` |
+| `ducula:region_add` | S → C | `REGION_ADD` |
+| `ducula:region_remove` | S → C | `REGION_REMOVE` |
+| `ducula:region_clear` | S → C | `REGIONS_CLEAR` |
+| `ducula:region_batch` | S → C | `REGION_BATCH` |
 
 > [!IMPORTANT]
-> Der Channel-Name muss auf **beiden** Seiten identisch sein.
+> Die Channel-Namen müssen auf **beiden** Seiten identisch sein.
 > Minecraft verwaltet Plugin-Message-Channels intern über `minecraft:register`.
 
 ---
@@ -103,7 +108,7 @@ Client JOIN
 | `0x01` | `HELLO_ACK` | S → C | Server-Antwort |
 | `0x10` | `REGION_ADD` | S → C | Region hinzufügen oder ersetzen |
 | `0x11` | `REGION_REMOVE` | S → C | Region entfernen |
-| `0x12` | `REGION_UPDATE_META` | S → C | Nur Metadaten aktualisieren |
+| `0x12` | `REGION_UPDATE_META` | S → C | Reserviert, wird aktuell weder gesendet noch empfangen |
 | `0x13` | `REGIONS_CLEAR` | S → C | Alle Regionen löschen |
 | `0x14` | `REGION_BATCH` | S → C | Mehrere Regionen auf einmal |
 
@@ -171,7 +176,7 @@ Raum B  (UUID: eeee, parentId: null)
 
 | Bit | Bedeutung |
 |---|---|
-| `0x01` | Region ist aktuell ausgewählt (highlight) |
+| `0x01` | Region wird hervorgehoben, z. B. der Raum, in dem der Spieler steht |
 | `0x02` | Region ist temporär (Setup-Modus) |
 | `0x04` | Region hat Label (Name im Metadata) |
 | `0x08` | Region ist deaktiviert (grau darstellen) |
@@ -255,9 +260,13 @@ Wird beim **initialen Laden** genutzt um alle Regionen in einem Paket zu senden.
 │ packetType │ byte   │ 0x13                   │
 │ scope      │ byte   │ 0x00 = alles löschen   │
 │            │        │ 0x01 = nur Dimension   │
-│ dimension  │ string │ nur bei scope=0x01     │
+│ dimension  │ string │ immer vorhanden, leer bei scope=0x00 │
 └───────────────────────────────────────────────┘
 ```
+
+> [!NOTE]
+> `dimension` wird immer als String geschrieben, ohne vorangestelltes Präsenz-Byte.
+> Bei `scope=0x00` ist der String leer.
 
 ---
 

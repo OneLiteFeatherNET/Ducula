@@ -25,11 +25,12 @@ public class CuboidRender extends AbstractShapeRender<CuboidShape> {
             Region region,
             CuboidShape cuboid
     ) {
+        float lineWidth = getLineWidth(region);
         if (isSingleBlock(cuboid)) {
-            renderBoxOutline(pose, consumer, getBounds(cuboid), getOutlineColor(region));
+            renderBoxOutline(pose, consumer, getBounds(cuboid), getOutlineColor(region), lineWidth);
             return;
         }
-        renderBoxWithCornersOutline(pose, consumer, getBounds(cuboid), getOutlineColor(region));
+        renderBoxWithCornersOutline(pose, consumer, getBounds(cuboid), getOutlineColor(region), lineWidth);
     }
 
     @Override
