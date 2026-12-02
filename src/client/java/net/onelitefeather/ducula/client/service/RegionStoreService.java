@@ -5,6 +5,7 @@ import net.onelitefeather.ducula.client.DuculaModClient;
 import net.onelitefeather.ducula.client.network.packet.RegionAddPayload;
 import net.onelitefeather.ducula.region.Region;
 import net.onelitefeather.ducula.region.shape.CuboidShape;
+import net.onelitefeather.ducula.region.shape.CustomShape;
 import net.onelitefeather.ducula.region.shape.PointShape;
 import net.onelitefeather.ducula.region.shape.PolygonShape;
 import net.onelitefeather.ducula.region.shape.Shape;
@@ -12,6 +13,7 @@ import net.onelitefeather.ducula.region.type.RegionType;
 import org.jetbrains.annotations.Nullable;
 
 import java.awt.Color;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -24,6 +26,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class RegionStoreService {
+
+    private static final byte FLAG_LABELED = 0x04;
 
     private final Map<UUID, Region> regions = new ConcurrentHashMap<>();
 
@@ -86,7 +90,16 @@ public class RegionStoreService {
                 .id(payload.regionId())
                 .color(color)
                 .shape(shape)
+                .label(readLabel(payload))
                 .build();
+    }
+
+    private static @Nullable String readLabel(RegionAddPayload payload) {
+        byte[] metadata = payload.metadata();
+        if ((payload.flags() & FLAG_LABELED) == 0 || metadata == null || metadata.length == 0) {
+            return null;
+        }
+        return new String(metadata, StandardCharsets.UTF_8);
     }
 
     private @Nullable Shape createShapeFromPayload(RegionAddPayload payload) {
@@ -98,6 +111,14 @@ public class RegionStoreService {
         if (payload.shapeType() == RegionType.POINT.shapeType()) {
             Vec3i pos = new Vec3i((int) Math.floor(points[0]), (int) Math.floor(points[1]), (int) Math.floor(points[2]));
             return new PointShape(pos);
+        }
+
+        if (payload.shapeType() == RegionType.CUSTOM.shapeType()) {
+            List<Vec3i> path = new ArrayList<>(points.length / 3);
+            for (int i = 0; i + 2 < points.length; i += 3) {
+                path.add(new Vec3i((int) Math.floor(points[i]), (int) Math.floor(points[i + 1]), (int) Math.floor(points[i + 2])));
+            }
+            return new CustomShape(path);
         }
 
         if (payload.shapeType() == RegionType.POLYGON.shapeType()) {

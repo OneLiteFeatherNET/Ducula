@@ -46,7 +46,17 @@ public record RegionAddPayload(
     }
 
     public static RegionAddPayload read(final FriendlyByteBuf input) {
-        byte packetType = input.readByte();
+        return readBody(input, input.readByte());
+    }
+
+    /**
+     * Reads a region without its packet type, like the entries of a {@link RegionBatchPayload}.
+     *
+     * @param input      the buffer to read from
+     * @param packetType the packet type to store in the payload
+     * @return the read payload
+     */
+    public static RegionAddPayload readBody(final FriendlyByteBuf input, byte packetType) {
         UUID regionId = input.readUUID();
         boolean hasParent = input.readBoolean();
         UUID parentId = hasParent ? input.readUUID() : null;
@@ -67,6 +77,15 @@ public record RegionAddPayload(
 
     public void write(final FriendlyByteBuf output) {
         output.writeByte(this.packetType());
+        writeBody(output);
+    }
+
+    /**
+     * Writes the region without its packet type, like the entries of a {@link RegionBatchPayload}.
+     *
+     * @param output the buffer to write to
+     */
+    public void writeBody(final FriendlyByteBuf output) {
         output.writeUUID(this.regionId());
         if (this.parentId() != null) {
             output.writeBoolean(true);

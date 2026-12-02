@@ -99,6 +99,36 @@ class RegionPayloadTest {
     }
 
     @Test
+    void testRegionBatchPayloadReadsEntriesWithoutPacketType() {
+        UUID id = UUID.randomUUID();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        // Written like the server does it: the entries of a batch have no packet type of their own
+        buf.writeByte(0x14);
+        buf.writeVarInt(1);
+        buf.writeUUID(id);
+        buf.writeBoolean(false);
+        buf.writeByte(0x01);
+        buf.writeByte(0x04);
+        buf.writeInt(0xFF33CC33);
+        buf.writeVarInt(2);
+        for (float value : new float[]{1, 64, 2, 3, 65, 4}) {
+            buf.writeFloat(value);
+        }
+        buf.writeByteArray("Kitchen".getBytes());
+
+        RegionBatchPayload decoded = RegionBatchPayload.CODEC.decode(buf);
+
+        assertEquals(1, decoded.regions().size());
+        RegionAddPayload region = decoded.regions().getFirst();
+        assertEquals(id, region.regionId());
+        assertEquals((byte) 0x01, region.shapeType());
+        assertEquals(0xFF33CC33, region.color());
+        assertArrayEquals(new double[]{1, 64, 2, 3, 65, 4}, region.points());
+        assertEquals("Kitchen", new String(region.metadata()));
+        assertEquals(0, buf.readableBytes());
+    }
+
+    @Test
     void testServerboundHandshakePayloadCodec() {
         ServerboundHandshakePayload original = new ServerboundHandshakePayload((byte) 0x01, (byte) 0x00, 1, "OK");
 
