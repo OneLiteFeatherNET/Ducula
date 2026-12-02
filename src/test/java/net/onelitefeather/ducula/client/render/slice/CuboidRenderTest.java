@@ -62,6 +62,15 @@ class CuboidRenderTest {
         assertEquals(faces(filled).size() - 8, faces(wallsOnly).size());
     }
 
+    @Test
+    void highlightKeepsTheShapeOfTheCuboid() {
+        Region normal = cuboid(new Vec3i(0, 64, 0), new Vec3i(0, 65, 0));
+        Region highlighted = cuboid(new Vec3i(0, 64, 0), new Vec3i(0, 65, 0), RegionFlags.HIGHLIGHT);
+
+        assertEquals(outline(normal).size(), outline(highlighted).size());
+        assertEquals(faces(normal).size(), faces(highlighted).size());
+    }
+
     private List<float[]> outline(Region region) {
         Recorder recorder = new Recorder();
         render.renderOutline(new PoseStack().last(), recorder, region, (CuboidShape) region.shape());
