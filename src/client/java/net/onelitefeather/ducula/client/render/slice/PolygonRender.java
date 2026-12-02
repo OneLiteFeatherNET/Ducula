@@ -33,6 +33,8 @@ public class PolygonRender extends AbstractShapeRender<PolygonShape> {
         }
 
         Color color = getOutlineColor(region);
+        Color markerColor = getMarkerColor(region);
+        int markerY = (int) Math.floor(polygon.yMin());
         float y1 = (float) polygon.yMin();
         float y2 = (float) polygon.yMax();
 
@@ -48,9 +50,8 @@ public class PolygonRender extends AbstractShapeRender<PolygonShape> {
             renderLine(pose, consumer, x1, y2, z1, x2, y2, z2, color);
             renderLine(pose, consumer, x1, y1, z1, x1, y2, z1, color);
 
-            // 3D Corner marker cubes at bottom and top vertex
-            renderCornerMarkerOutline(pose, consumer, x1, y1, z1, color);
-            renderCornerMarkerOutline(pose, consumer, x1, y2, z1, color);
+            // Marks the block of the corner, only at the bottom where it was set
+            renderBlockMarkerOutline(pose, consumer, v1.getX(), markerY, v1.getZ(), markerColor);
         }
     }
 
@@ -81,10 +82,6 @@ public class PolygonRender extends AbstractShapeRender<PolygonShape> {
             float x2 = v2.getX(), z2 = v2.getZ();
 
             renderQuad(consumer, matrix, x1, y1, z1, x2, y1, z2, x2, y2, z2, x1, y2, z1, color);
-
-            // 3D Corner marker cube faces at bottom and top vertex
-            renderCornerMarkerFaces(consumer, matrix, x1, y1, z1, color);
-            renderCornerMarkerFaces(consumer, matrix, x1, y2, z1, color);
         }
 
         // Bottom & Top faces (triangulation via fan from first vertex)
