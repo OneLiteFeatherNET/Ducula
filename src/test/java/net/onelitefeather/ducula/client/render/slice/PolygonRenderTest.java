@@ -162,6 +162,39 @@ class PolygonRenderTest {
         assertTrue(strong.vertices.getFirst().alpha() > normal.vertices.getFirst().alpha());
     }
 
+    @Test
+    void highlightFadesInAfterItWasSet() {
+        Region region = fadingPolygon(RegionFlags.HIGHLIGHT, 1000);
+
+        assertEquals(0.0f, AbstractShapeRender.highlightProgress(region, 1000), EPSILON);
+        assertEquals(0.5f, AbstractShapeRender.highlightProgress(region, 1000 + AbstractShapeRender.HIGHLIGHT_FADE_MILLIS / 2), EPSILON);
+        assertEquals(1.0f, AbstractShapeRender.highlightProgress(region, 1000 + AbstractShapeRender.HIGHLIGHT_FADE_MILLIS * 2), EPSILON);
+    }
+
+    @Test
+    void highlightFadesOutAfterItWasRemoved() {
+        Region region = fadingPolygon((byte) 0, 1000);
+
+        assertEquals(1.0f, AbstractShapeRender.highlightProgress(region, 1000), EPSILON);
+        assertEquals(0.0f, AbstractShapeRender.highlightProgress(region, 1000 + AbstractShapeRender.HIGHLIGHT_FADE_MILLIS), EPSILON);
+    }
+
+    @Test
+    void highlightWithoutChangeIsShownAtOnce() {
+        assertEquals(1.0f, AbstractShapeRender.highlightProgress(polygon(RegionFlags.HIGHLIGHT), 1000), EPSILON);
+        assertEquals(0.0f, AbstractShapeRender.highlightProgress(polygon((byte) 0), 1000), EPSILON);
+    }
+
+    private static Region fadingPolygon(byte flags, long highlightChangedAt) {
+        return Region.builder(RegionType.POLYGON)
+                .id(UUID.randomUUID())
+                .color(new Color(0x33, 0xCC, 0x33, 0xFF))
+                .shape(new PolygonShape(CORNERS, 64, 67))
+                .flags(flags)
+                .highlightChangedAt(highlightChangedAt)
+                .build();
+    }
+
     private static Region polygon(byte flags) {
         return Region.builder(RegionType.POLYGON)
                 .id(UUID.randomUUID())
