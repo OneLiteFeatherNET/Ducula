@@ -15,9 +15,11 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -101,26 +103,26 @@ public class RegionStoreService {
         if (payload.shapeType() == RegionType.POLYGON.shapeType()) {
             int vertexCount = points.length / 3;
             if (vertexCount >= 3) {
-                List<Vec3i> vertices = new ArrayList<>(vertexCount);
+                // The points may contain every corner twice (bottom and top), the order of the corners is kept
+                Set<Vec3i> corners = new LinkedHashSet<>();
                 double yMin = Double.MAX_VALUE;
                 double yMax = -Double.MAX_VALUE;
                 for (int i = 0; i < vertexCount; i++) {
                     int x = (int) Math.floor(points[i * 3]);
-                    int y = (int) Math.floor(points[i * 3 + 1]);
                     int z = (int) Math.floor(points[i * 3 + 2]);
-                    vertices.add(new Vec3i(x, y, z));
-                    yMin = Math.min(yMin, points[i * 3 + 1]);
-                    yMax = Math.max(yMax, points[i * 3 + 1]);
+                    double y = points[i * 3 + 1];
+                    yMin = Math.min(yMin, y);
+                    yMax = Math.max(yMax, y);
+                    corners.add(new Vec3i(x, 0, z));
                 }
-                if (Math.abs(yMax - yMin) < 0.001) {
-                    yMax = yMin + 1.0;
+                if (corners.size() >= 3) {
+                    int bottom = (int) Math.floor(yMin);
+                    List<Vec3i> vertices = new ArrayList<>(corners.size());
+                    for (Vec3i corner : corners) {
+                        vertices.add(new Vec3i(corner.getX(), bottom, corner.getZ()));
+                    }
+                    return new PolygonShape(vertices, yMin, yMax);
                 }
-
-                double centerX = vertices.stream().mapToDouble(Vec3i::getX).average().orElse(0.0);
-                double centerZ = vertices.stream().mapToDouble(Vec3i::getZ).average().orElse(0.0);
-                vertices.sort(java.util.Comparator.comparingDouble(v -> Math.atan2(v.getZ() - centerZ, v.getX() - centerX)));
-
-                return new PolygonShape(vertices, yMin, yMax);
             }
         }
 
