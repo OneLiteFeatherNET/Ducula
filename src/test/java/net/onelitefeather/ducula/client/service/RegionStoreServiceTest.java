@@ -158,7 +158,68 @@ class RegionStoreServiceTest {
         PolygonShape polygon = (PolygonShape) region.shape();
         assertEquals(4, polygon.vertices().size());
         assertEquals(64.0, polygon.yMin());
-        assertEquals(65.0, polygon.yMax());
+        assertEquals(64.0, polygon.yMax());
+    }
+
+    @Test
+    void testPolygonPayloadWithBottomAndTopPointsKeepsEachCornerOnce() {
+        PolygonShape polygon = buildPolygon(
+                0.0, 64.0, 0.0,
+                10.0, 64.0, 0.0,
+                10.0, 64.0, 10.0,
+                0.0, 64.0, 10.0,
+                0.0, 67.0, 0.0,
+                10.0, 67.0, 0.0,
+                10.0, 67.0, 10.0,
+                0.0, 67.0, 10.0
+        );
+
+        assertEquals(List.of(
+                new Vec3i(0, 64, 0),
+                new Vec3i(10, 64, 0),
+                new Vec3i(10, 64, 10),
+                new Vec3i(0, 64, 10)
+        ), polygon.vertices());
+        assertEquals(64.0, polygon.yMin());
+        assertEquals(67.0, polygon.yMax());
+    }
+
+    @Test
+    void testPolygonPayloadKeepsTheVertexOrder() {
+        PolygonShape polygon = buildPolygon(
+                0.0, 64.0, 0.0,
+                10.0, 64.0, 0.0,
+                10.0, 64.0, 4.0,
+                4.0, 64.0, 4.0,
+                4.0, 64.0, 10.0,
+                0.0, 64.0, 10.0
+        );
+
+        assertEquals(List.of(
+                new Vec3i(0, 64, 0),
+                new Vec3i(10, 64, 0),
+                new Vec3i(10, 64, 4),
+                new Vec3i(4, 64, 4),
+                new Vec3i(4, 64, 10),
+                new Vec3i(0, 64, 10)
+        ), polygon.vertices());
+    }
+
+    private PolygonShape buildPolygon(double... points) {
+        UUID id = UUID.randomUUID();
+        regionStore.addAndBuild(new RegionAddPayload(
+                (byte) 0x10,
+                id,
+                null,
+                (byte) 0x02,
+                (byte) 0x04,
+                Color.GREEN.getRGB(),
+                points.length / 3,
+                points,
+                "Room".getBytes()
+        ));
+        Region region = regionStore.get(id).orElseThrow();
+        return (PolygonShape) region.shape();
     }
 
     @Test

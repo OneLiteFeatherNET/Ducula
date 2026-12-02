@@ -19,11 +19,13 @@ import java.awt.Color;
 public abstract class AbstractShapeRender<T extends Shape> implements ShapeRender<T> {
 
     protected static final float DEFAULT_LINE_WIDTH = 2.0f;
-    protected static final float CORNER_LINE_WIDTH = 2.5f;
+    protected static final float CORNER_LINE_WIDTH = 4.0f;
     protected static final float CORNER_MARKER_SIZE = 0.12f;
     protected static final float MIN_OUTLINE_ALPHA = 0.85f;
     protected static final float FACE_ALPHA_MULTIPLIER = 0.3f;
     protected static final float MAX_FACE_ALPHA = 0.3f;
+    protected static final float MARKER_BRIGHTNESS = 0.6f;
+    protected static final float MARKER_GROWTH = 0.002f;
 
     public record Bounds(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {}
 
@@ -31,6 +33,21 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
         Color c = region.color();
         float alpha = Math.max(c.getAlpha() / 255.0f, MIN_OUTLINE_ALPHA);
         return new Color(c.getRed() / 255.0f, c.getGreen() / 255.0f, c.getBlue() / 255.0f, alpha);
+    }
+
+    /**
+     * Returns an opaque and brighter variant of the region color, so markers stand out from the faces.
+     *
+     * @param region the region
+     * @return the color of the markers
+     */
+    protected Color getMarkerColor(Region region) {
+        Color c = region.color();
+        return new Color(brighten(c.getRed()), brighten(c.getGreen()), brighten(c.getBlue()), 255);
+    }
+
+    private static int brighten(int channel) {
+        return channel + Math.round((255 - channel) * MARKER_BRIGHTNESS);
     }
 
     protected Color getFaceColor(Region region) {
@@ -110,23 +127,34 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
             float maxX, float maxY, float maxZ,
             Color color
     ) {
+        renderBoxOutline(pose, consumer, minX, minY, minZ, maxX, maxY, maxZ, color, DEFAULT_LINE_WIDTH);
+    }
+
+    protected void renderBoxOutline(
+            PoseStack.Pose pose,
+            VertexConsumer consumer,
+            float minX, float minY, float minZ,
+            float maxX, float maxY, float maxZ,
+            Color color,
+            float lineWidth
+    ) {
         // Bottom rectangle
-        renderLine(pose, consumer, minX, minY, minZ, maxX, minY, minZ, color);
-        renderLine(pose, consumer, maxX, minY, minZ, maxX, minY, maxZ, color);
-        renderLine(pose, consumer, maxX, minY, maxZ, minX, minY, maxZ, color);
-        renderLine(pose, consumer, minX, minY, maxZ, minX, minY, minZ, color);
+        renderLine(pose, consumer, minX, minY, minZ, maxX, minY, minZ, color, lineWidth);
+        renderLine(pose, consumer, maxX, minY, minZ, maxX, minY, maxZ, color, lineWidth);
+        renderLine(pose, consumer, maxX, minY, maxZ, minX, minY, maxZ, color, lineWidth);
+        renderLine(pose, consumer, minX, minY, maxZ, minX, minY, minZ, color, lineWidth);
 
         // Top rectangle
-        renderLine(pose, consumer, minX, maxY, minZ, maxX, maxY, minZ, color);
-        renderLine(pose, consumer, maxX, maxY, minZ, maxX, maxY, maxZ, color);
-        renderLine(pose, consumer, maxX, maxY, maxZ, minX, maxY, maxZ, color);
-        renderLine(pose, consumer, minX, maxY, maxZ, minX, maxY, minZ, color);
+        renderLine(pose, consumer, minX, maxY, minZ, maxX, maxY, minZ, color, lineWidth);
+        renderLine(pose, consumer, maxX, maxY, minZ, maxX, maxY, maxZ, color, lineWidth);
+        renderLine(pose, consumer, maxX, maxY, maxZ, minX, maxY, maxZ, color, lineWidth);
+        renderLine(pose, consumer, minX, maxY, maxZ, minX, maxY, minZ, color, lineWidth);
 
         // Vertical pillars
-        renderLine(pose, consumer, minX, minY, minZ, minX, maxY, minZ, color);
-        renderLine(pose, consumer, maxX, minY, minZ, maxX, maxY, minZ, color);
-        renderLine(pose, consumer, maxX, minY, maxZ, maxX, maxY, maxZ, color);
-        renderLine(pose, consumer, minX, minY, maxZ, minX, maxY, maxZ, color);
+        renderLine(pose, consumer, minX, minY, minZ, minX, maxY, minZ, color, lineWidth);
+        renderLine(pose, consumer, maxX, minY, minZ, maxX, maxY, minZ, color, lineWidth);
+        renderLine(pose, consumer, maxX, minY, maxZ, maxX, maxY, maxZ, color, lineWidth);
+        renderLine(pose, consumer, minX, minY, maxZ, minX, maxY, maxZ, color, lineWidth);
     }
 
     protected void renderBoxFaces(
@@ -198,6 +226,31 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
         renderCornerMarkerFaces(consumer, matrix, b.maxX(), b.maxY(), b.minZ(), color);
         renderCornerMarkerFaces(consumer, matrix, b.minX(), b.maxY(), b.maxZ(), color);
         renderCornerMarkerFaces(consumer, matrix, b.maxX(), b.maxY(), b.maxZ(), color);
+    }
+
+    /**
+     * Renders the outline of the whole block at the given position, slightly enlarged so it isn't hidden by the
+     * block itself.
+     *
+     * @param pose     the current pose
+     * @param consumer the line consumer
+     * @param x        the block x coordinate
+     * @param y        the block y coordinate
+     * @param z        the block z coordinate
+     * @param color    the color of the outline
+     */
+    protected void renderBlockMarkerOutline(
+            PoseStack.Pose pose,
+            VertexConsumer consumer,
+            int x, int y, int z,
+            Color color
+    ) {
+        renderBoxOutline(
+                pose, consumer,
+                x - MARKER_GROWTH, y - MARKER_GROWTH, z - MARKER_GROWTH,
+                x + 1 + MARKER_GROWTH, y + 1 + MARKER_GROWTH, z + 1 + MARKER_GROWTH,
+                color, CORNER_LINE_WIDTH
+        );
     }
 
     protected void renderCornerMarkerOutline(

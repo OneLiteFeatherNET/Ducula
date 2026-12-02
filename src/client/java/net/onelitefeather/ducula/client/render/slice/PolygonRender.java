@@ -33,24 +33,24 @@ public class PolygonRender extends AbstractShapeRender<PolygonShape> {
         }
 
         Color color = getOutlineColor(region);
+        Color markerColor = getMarkerColor(region);
+        int markerY = (int) Math.floor(polygon.yMin());
         float y1 = (float) polygon.yMin();
-        float y2 = (float) polygon.yMax();
+        float y2 = (float) polygon.yMax() + 1;
+        List<PolygonFootprint.Point> outline = PolygonFootprint.outline(vertices);
 
         for (int i = 0; i < n; i++) {
-            Vec3i v1 = vertices.get(i);
-            Vec3i v2 = vertices.get((i + 1) % n);
-
-            float x1 = v1.getX(), z1 = v1.getZ();
-            float x2 = v2.getX(), z2 = v2.getZ();
+            PolygonFootprint.Point p1 = outline.get(i);
+            PolygonFootprint.Point p2 = outline.get((i + 1) % n);
 
             // Bottom edge, top edge, vertical pillar
-            renderLine(pose, consumer, x1, y1, z1, x2, y1, z2, color);
-            renderLine(pose, consumer, x1, y2, z1, x2, y2, z2, color);
-            renderLine(pose, consumer, x1, y1, z1, x1, y2, z1, color);
+            renderLine(pose, consumer, p1.x(), y1, p1.z(), p2.x(), y1, p2.z(), color);
+            renderLine(pose, consumer, p1.x(), y2, p1.z(), p2.x(), y2, p2.z(), color);
+            renderLine(pose, consumer, p1.x(), y1, p1.z(), p1.x(), y2, p1.z(), color);
 
-            // 3D Corner marker cubes at bottom and top vertex
-            renderCornerMarkerOutline(pose, consumer, x1, y1, z1, color);
-            renderCornerMarkerOutline(pose, consumer, x1, y2, z1, color);
+            // Marks the block of the corner, only at the bottom where it was set
+            Vec3i corner = vertices.get(i);
+            renderBlockMarkerOutline(pose, consumer, corner.getX(), markerY, corner.getZ(), markerColor);
         }
     }
 
@@ -70,55 +70,46 @@ public class PolygonRender extends AbstractShapeRender<PolygonShape> {
         Color color = getFaceColor(region);
         Matrix4f matrix = pose.pose();
         float y1 = (float) polygon.yMin();
-        float y2 = (float) polygon.yMax();
+        float y2 = (float) polygon.yMax() + 1;
+        List<PolygonFootprint.Point> outline = PolygonFootprint.outline(vertices);
 
         // Side walls (quads for each perimeter edge)
         for (int i = 0; i < n; i++) {
-            Vec3i v1 = vertices.get(i);
-            Vec3i v2 = vertices.get((i + 1) % n);
-
-            float x1 = v1.getX(), z1 = v1.getZ();
-            float x2 = v2.getX(), z2 = v2.getZ();
-
-            renderQuad(consumer, matrix, x1, y1, z1, x2, y1, z2, x2, y2, z2, x1, y2, z1, color);
-
-            // 3D Corner marker cube faces at bottom and top vertex
-            renderCornerMarkerFaces(consumer, matrix, x1, y1, z1, color);
-            renderCornerMarkerFaces(consumer, matrix, x1, y2, z1, color);
+            PolygonFootprint.Point p1 = outline.get(i);
+            PolygonFootprint.Point p2 = outline.get((i + 1) % n);
+            renderQuad(consumer, matrix, p1.x(), y1, p1.z(), p2.x(), y1, p2.z(), p2.x(), y2, p2.z(), p1.x(), y2, p1.z(), color);
         }
 
-        // Bottom & Top faces (triangulation via fan from first vertex)
-        renderPolygonCaps(consumer, matrix, vertices, y1, y2, color);
+        // Bottom & Top faces, triangulated so concave polygons are filled correctly
+        renderPolygonCaps(consumer, matrix, outline, y1, y2, color);
     }
 
     private void renderPolygonCaps(
             VertexConsumer consumer,
             Matrix4f matrix,
-            List<Vec3i> vertices,
+            List<PolygonFootprint.Point> outline,
             float y1,
             float y2,
             Color color
     ) {
         int r = color.getRed(), g = color.getGreen(), b = color.getBlue(), a = color.getAlpha();
-        Vec3i v0 = vertices.get(0);
-        float x0 = v0.getX(), z0 = v0.getZ();
-        int n = vertices.size();
 
-        for (int i = 1; i < n - 1; i++) {
-            Vec3i v1 = vertices.get(i);
-            Vec3i v2 = vertices.get(i + 1);
+        for (int[] triangle : PolygonFootprint.triangulate(outline)) {
+            PolygonFootprint.Point v0 = outline.get(triangle[0]);
+            PolygonFootprint.Point v1 = outline.get(triangle[1]);
+            PolygonFootprint.Point v2 = outline.get(triangle[2]);
 
             // Bottom triangle
-            consumer.addVertex(matrix, x0, y1, z0).setColor(r, g, b, a);
-            consumer.addVertex(matrix, (float) v1.getX(), y1, (float) v1.getZ()).setColor(r, g, b, a);
-            consumer.addVertex(matrix, (float) v2.getX(), y1, (float) v2.getZ()).setColor(r, g, b, a);
-            consumer.addVertex(matrix, x0, y1, z0).setColor(r, g, b, a);
+            consumer.addVertex(matrix, v0.x(), y1, v0.z()).setColor(r, g, b, a);
+            consumer.addVertex(matrix, v1.x(), y1, v1.z()).setColor(r, g, b, a);
+            consumer.addVertex(matrix, v2.x(), y1, v2.z()).setColor(r, g, b, a);
+            consumer.addVertex(matrix, v0.x(), y1, v0.z()).setColor(r, g, b, a);
 
             // Top triangle
-            consumer.addVertex(matrix, x0, y2, z0).setColor(r, g, b, a);
-            consumer.addVertex(matrix, (float) v2.getX(), y2, (float) v2.getZ()).setColor(r, g, b, a);
-            consumer.addVertex(matrix, (float) v1.getX(), y2, (float) v1.getZ()).setColor(r, g, b, a);
-            consumer.addVertex(matrix, x0, y2, z0).setColor(r, g, b, a);
+            consumer.addVertex(matrix, v0.x(), y2, v0.z()).setColor(r, g, b, a);
+            consumer.addVertex(matrix, v2.x(), y2, v2.z()).setColor(r, g, b, a);
+            consumer.addVertex(matrix, v1.x(), y2, v1.z()).setColor(r, g, b, a);
+            consumer.addVertex(matrix, v0.x(), y2, v0.z()).setColor(r, g, b, a);
         }
     }
 }
