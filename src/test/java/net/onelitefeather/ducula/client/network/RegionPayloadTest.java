@@ -21,8 +21,8 @@ class RegionPayloadTest {
     void testRegionAddPayloadCodec() {
         UUID regionId = UUID.randomUUID();
         UUID parentId = UUID.randomUUID();
-        double[] points = new double[]{1.5, 2.5, 3.5, 4.5, 5.5, 6.5};
-        byte[] metadata = new byte[]{0x01, 0x02, 0x03};
+        double[] points = {1.5, 2.5, 3.5, 4.5, 5.5, 6.5};
+        byte[] metadata = {0x01, 0x02, 0x03};
 
         RegionAddPayload original = new RegionAddPayload(
                 (byte) 0x10,

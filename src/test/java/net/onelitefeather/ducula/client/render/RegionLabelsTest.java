@@ -10,10 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class RegionLabelsTest {
 
@@ -23,6 +20,7 @@ class RegionLabelsTest {
     void singleBlockLabelSitsAboveTheBlockCenter() {
         Vec3 anchor = RegionLabels.anchor(new CuboidShape(new Vec3i(3, 64, 5), new Vec3i(3, 64, 5), 0));
 
+        assertNotNull(anchor);
         assertAnchor(anchor, 3.5, 65, 5.5);
     }
 
@@ -30,6 +28,7 @@ class RegionLabelsTest {
     void cuboidLabelSitsAboveTheMiddleOfTheTopFace() {
         Vec3 anchor = RegionLabels.anchor(new CuboidShape(new Vec3i(0, 64, 0), new Vec3i(3, 66, 1), 3));
 
+        assertNotNull(anchor);
         assertAnchor(anchor, 2, 67, 1);
     }
 
@@ -39,6 +38,7 @@ class RegionLabelsTest {
                 new Vec3i(0, 64, 0), new Vec3i(10, 64, 0), new Vec3i(10, 64, 6), new Vec3i(0, 64, 6)
         ), 64, 67));
 
+        assertNotNull(anchor);
         assertAnchor(anchor, 5.5, 68, 3.5);
     }
 
@@ -46,6 +46,7 @@ class RegionLabelsTest {
     void pointLabelSitsAboveTheBlock() {
         Vec3 anchor = RegionLabels.anchor(new PointShape(new Vec3i(1, 70, 2)));
 
+        assertNotNull(anchor);
         assertAnchor(anchor, 1.5, 71, 2.5);
     }
 

@@ -74,7 +74,7 @@ class RegionStoreServiceTest {
     @Test
     void testAddAndBuildCuboidPayload() {
         UUID id = UUID.randomUUID();
-        double[] points = new double[]{0.0, 0.0, 0.0, 10.0, 20.0, 30.0};
+        double[] points = {0.0, 0.0, 0.0, 10.0, 20.0, 30.0};
         RegionAddPayload payload = new RegionAddPayload(
                 (byte) 0x10,
                 id,
@@ -104,7 +104,7 @@ class RegionStoreServiceTest {
     @Test
     void testAddAndBuildPointPayload() {
         UUID id = UUID.randomUUID();
-        double[] points = new double[]{15.0, 64.0, -20.0};
+        double[] points = {15.0, 64.0, -20.0};
         RegionAddPayload payload = new RegionAddPayload(
                 (byte) 0x10,
                 id,
@@ -132,7 +132,7 @@ class RegionStoreServiceTest {
     @Test
     void testAddAndBuildPolygonPayload() {
         UUID id = UUID.randomUUID();
-        double[] points = new double[]{
+        double[] points = {
                 0.0, 64.0, 0.0,
                 10.0, 64.0, 0.0,
                 10.0, 64.0, 10.0,
@@ -228,7 +228,7 @@ class RegionStoreServiceTest {
     @Test
     void testAddAndBuildCustomPayloadKeepsAllPointsInOrder() {
         UUID id = UUID.randomUUID();
-        double[] points = new double[]{
+        double[] points = {
                 0.0, 64.0, 0.0,
                 5.0, 64.0, 0.0,
                 5.0, 64.0, 3.0
@@ -250,7 +250,7 @@ class RegionStoreServiceTest {
     @Test
     void testAddAndBuildLabeledPayloadKeepsTheLabel() {
         UUID id = UUID.randomUUID();
-        double[] points = new double[]{2.0, 64.0, 3.0, 2.0, 64.0, 3.0};
+        double[] points = {2.0, 64.0, 3.0, 2.0, 64.0, 3.0};
         regionStore.addAndBuild(new RegionAddPayload(
                 (byte) 0x10, id, null, (byte) 0x01, (byte) 0x06, Color.BLUE.getRGB(), 2, points,
                 "#2 Küche".getBytes(StandardCharsets.UTF_8)
@@ -262,7 +262,7 @@ class RegionStoreServiceTest {
     @Test
     void testAddAndBuildIgnoresMetadataWithoutLabelFlag() {
         UUID id = UUID.randomUUID();
-        double[] points = new double[]{2.0, 64.0, 3.0, 2.0, 64.0, 3.0};
+        double[] points = {2.0, 64.0, 3.0, 2.0, 64.0, 3.0};
         regionStore.addAndBuild(new RegionAddPayload(
                 (byte) 0x10, id, null, (byte) 0x01, (byte) 0x02, Color.BLUE.getRGB(), 2, points,
                 "#2".getBytes(StandardCharsets.UTF_8)
@@ -274,7 +274,7 @@ class RegionStoreServiceTest {
     @Test
     void testAddAndBuildKeepsTheFlags() {
         UUID id = UUID.randomUUID();
-        double[] points = new double[]{2.0, 64.0, 3.0, 2.0, 64.0, 3.0};
+        double[] points = {2.0, 64.0, 3.0, 2.0, 64.0, 3.0};
         byte flags = RegionFlags.LABELED | RegionFlags.WALLS_ONLY;
         regionStore.addAndBuild(new RegionAddPayload(
                 (byte) 0x10, id, null, (byte) 0x01, flags, Color.BLUE.getRGB(), 2, points,
@@ -319,14 +319,14 @@ class RegionStoreServiceTest {
     }
 
     private static RegionAddPayload roomPayload(UUID id, byte flags) {
-        double[] points = new double[]{2.0, 64.0, 3.0, 2.0, 64.0, 3.0};
+        double[] points = {2.0, 64.0, 3.0, 2.0, 64.0, 3.0};
         return new RegionAddPayload((byte) 0x10, id, null, (byte) 0x01, flags, Color.BLUE.getRGB(), 2, points, new byte[0]);
     }
 
     @Test
     void testAddAndBuildIgnoresAnEmptyLabel() {
         UUID id = UUID.randomUUID();
-        double[] points = new double[]{2.0, 64.0, 3.0, 2.0, 64.0, 3.0};
+        double[] points = {2.0, 64.0, 3.0, 2.0, 64.0, 3.0};
         regionStore.addAndBuild(new RegionAddPayload(
                 (byte) 0x10, id, null, (byte) 0x01, (byte) 0x04, Color.BLUE.getRGB(), 2, points, new byte[0]
         ));
