@@ -175,6 +175,7 @@ Raum B  (UUID: eeee, parentId: null)
 | `0x02` | Region ist temporär (Setup-Modus) |
 | `0x04` | Region hat Label (Name im Metadata) |
 | `0x08` | Region ist deaktiviert (grau darstellen) |
+| `0x10` | Nur Kanten und leichte Seitenwände, ohne Boden- und Deckelfläche |
 
 ---
 

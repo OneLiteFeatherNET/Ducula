@@ -3,6 +3,7 @@ package net.onelitefeather.ducula.client.render.slice;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.onelitefeather.ducula.region.Region;
+import net.onelitefeather.ducula.region.RegionFlags;
 import net.onelitefeather.ducula.region.shape.Shape;
 import org.joml.Matrix4f;
 
@@ -24,6 +25,8 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
     protected static final float MIN_OUTLINE_ALPHA = 0.85f;
     protected static final float FACE_ALPHA_MULTIPLIER = 0.3f;
     protected static final float MAX_FACE_ALPHA = 0.3f;
+    protected static final float WALL_ALPHA_MULTIPLIER = 0.15f;
+    protected static final float MAX_WALL_ALPHA = 0.15f;
     protected static final float MARKER_BRIGHTNESS = 0.6f;
     protected static final float MARKER_GROWTH = 0.002f;
 
@@ -50,10 +53,30 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
         return channel + Math.round((255 - channel) * MARKER_BRIGHTNESS);
     }
 
+    /**
+     * Returns the color of the faces. Regions which only show their walls get a lighter color, so the area behind
+     * them stays visible.
+     *
+     * @param region the region
+     * @return the color of the faces
+     */
     protected Color getFaceColor(Region region) {
         Color c = region.color();
-        float alpha = Math.min((c.getAlpha() / 255.0f) * FACE_ALPHA_MULTIPLIER, MAX_FACE_ALPHA);
+        boolean wallsOnly = isWallsOnly(region);
+        float multiplier = wallsOnly ? WALL_ALPHA_MULTIPLIER : FACE_ALPHA_MULTIPLIER;
+        float max = wallsOnly ? MAX_WALL_ALPHA : MAX_FACE_ALPHA;
+        float alpha = Math.min((c.getAlpha() / 255.0f) * multiplier, max);
         return new Color(c.getRed() / 255.0f, c.getGreen() / 255.0f, c.getBlue() / 255.0f, alpha);
+    }
+
+    /**
+     * Checks if the region is drawn with its edges and side walls only, without a bottom and top face.
+     *
+     * @param region the region
+     * @return {@code true} if the bottom and top faces are left out
+     */
+    protected static boolean isWallsOnly(Region region) {
+        return region.hasFlag(RegionFlags.WALLS_ONLY);
     }
 
     protected void renderLine(
@@ -179,6 +202,33 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
         // Top face (y2)
         renderQuad(consumer, matrix, minX, maxY, maxZ, maxX, maxY, maxZ, maxX, maxY, minZ, minX, maxY, minZ, color);
 
+        renderBoxWalls(consumer, matrix, minX, minY, minZ, maxX, maxY, maxZ, color);
+    }
+
+    /**
+     * Renders the four side walls of the box, without the bottom and top face.
+     *
+     * @param consumer the face consumer
+     * @param matrix   the current matrix
+     * @param b        the bounds of the box
+     * @param color    the color of the walls
+     */
+    protected void renderBoxWalls(
+            VertexConsumer consumer,
+            Matrix4f matrix,
+            Bounds b,
+            Color color
+    ) {
+        renderBoxWalls(consumer, matrix, b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ(), color);
+    }
+
+    protected void renderBoxWalls(
+            VertexConsumer consumer,
+            Matrix4f matrix,
+            float minX, float minY, float minZ,
+            float maxX, float maxY, float maxZ,
+            Color color
+    ) {
         // North face (z1)
         renderQuad(consumer, matrix, minX, minY, minZ, minX, maxY, minZ, maxX, maxY, minZ, maxX, minY, minZ, color);
 
@@ -214,9 +264,14 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
             VertexConsumer consumer,
             Matrix4f matrix,
             Bounds b,
-            Color color
+            Color color,
+            boolean wallsOnly
     ) {
-        renderBoxFaces(consumer, matrix, b, color);
+        if (wallsOnly) {
+            renderBoxWalls(consumer, matrix, b, color);
+        } else {
+            renderBoxFaces(consumer, matrix, b, color);
+        }
         renderCornerMarkerFaces(consumer, matrix, b.minX(), b.minY(), b.minZ(), color);
         renderCornerMarkerFaces(consumer, matrix, b.maxX(), b.minY(), b.minZ(), color);
         renderCornerMarkerFaces(consumer, matrix, b.minX(), b.minY(), b.maxZ(), color);

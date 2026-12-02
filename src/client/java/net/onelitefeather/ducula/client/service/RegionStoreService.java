@@ -4,6 +4,7 @@ import net.minecraft.core.Vec3i;
 import net.onelitefeather.ducula.client.DuculaModClient;
 import net.onelitefeather.ducula.client.network.packet.RegionAddPayload;
 import net.onelitefeather.ducula.region.Region;
+import net.onelitefeather.ducula.region.RegionFlags;
 import net.onelitefeather.ducula.region.shape.CuboidShape;
 import net.onelitefeather.ducula.region.shape.CustomShape;
 import net.onelitefeather.ducula.region.shape.PointShape;
@@ -26,8 +27,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class RegionStoreService {
-
-    private static final byte FLAG_LABELED = 0x04;
 
     private final Map<UUID, Region> regions = new ConcurrentHashMap<>();
 
@@ -91,12 +90,13 @@ public class RegionStoreService {
                 .color(color)
                 .shape(shape)
                 .label(readLabel(payload))
+                .flags(payload.flags())
                 .build();
     }
 
     private static @Nullable String readLabel(RegionAddPayload payload) {
         byte[] metadata = payload.metadata();
-        if ((payload.flags() & FLAG_LABELED) == 0 || metadata == null || metadata.length == 0) {
+        if (!RegionFlags.has(payload.flags(), RegionFlags.LABELED) || metadata == null || metadata.length == 0) {
             return null;
         }
         return new String(metadata, StandardCharsets.UTF_8);
