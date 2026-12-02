@@ -15,6 +15,7 @@ public final class RegionBuilder implements Region.Builder {
     private Shape shape;
     private @Nullable String label;
     private byte flags;
+    private long highlightChangedAt;
 
     public RegionBuilder(RegionType type) {
         this.type = type;
@@ -65,8 +66,17 @@ public final class RegionBuilder implements Region.Builder {
         return this;
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Region.Builder highlightChangedAt(long highlightChangedAt) {
+        this.highlightChangedAt = highlightChangedAt;
+        return this;
+    }
+
     @Override
     public Region build() {
-        return new DuculaRegion(id, type, color, shape, label, flags);
+        return new DuculaRegion(id, type, color, shape, label, flags, highlightChangedAt);
     }
 }

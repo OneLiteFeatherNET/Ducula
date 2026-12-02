@@ -82,6 +82,14 @@ public sealed interface Region permits DuculaRegion {
     }
 
     /**
+     * Gets the time when the {@link RegionFlags#HIGHLIGHT} flag of the region last changed, used to fade the
+     * highlight in and out.
+     *
+     * @return the time in milliseconds or {@code 0} if the highlight never changed
+     */
+    long highlightChangedAt();
+
+    /**
      * Builder interface for constructing instances of {@link Region}.
      *
      * @author theShadowsDust
@@ -134,6 +142,15 @@ public sealed interface Region permits DuculaRegion {
          */
         @Contract("_ -> this")
         Region.Builder flags(byte flags);
+
+        /**
+         * Sets the time when the highlight of the region last changed.
+         *
+         * @param highlightChangedAt the time in milliseconds or {@code 0} if it never changed
+         * @return this builder instance
+         */
+        @Contract("_ -> this")
+        Region.Builder highlightChangedAt(long highlightChangedAt);
 
         /**
          * Builds the region instance with the specified properties.
