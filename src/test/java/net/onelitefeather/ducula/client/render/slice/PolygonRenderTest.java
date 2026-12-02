@@ -69,6 +69,17 @@ class PolygonRenderTest {
     }
 
     @Test
+    void outlineCoversTheCornerBlocksAndTheTopLayer() {
+        List<Vertex> edges = outlineVertices().stream()
+                .filter(vertex -> vertex.lineWidth() != AbstractShapeRender.CORNER_LINE_WIDTH)
+                .toList();
+
+        assertTrue(containsNear(edges, 11, 64, 11), "Wall should end behind the far corner block");
+        assertTrue(containsNear(edges, 11, 68, 11), "Wall should end above the top block layer");
+        assertFalse(containsNear(edges, 10, 64, 10), "Wall should not end inside the far corner block");
+    }
+
+    @Test
     void facesContainNoCornerMarkers() {
         RecordingConsumer consumer = new RecordingConsumer();
         render.renderFaces(new PoseStack().last(), consumer, region, (PolygonShape) region.shape());
