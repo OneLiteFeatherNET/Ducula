@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.core.Vec3i;
 import net.onelitefeather.ducula.region.Region;
+import net.onelitefeather.ducula.region.RegionFlags;
 import net.onelitefeather.ducula.region.shape.CuboidShape;
 import net.onelitefeather.ducula.region.type.RegionType;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,22 @@ class CuboidRenderTest {
         assertTrue(faces(region).size() > 24);
     }
 
+    @Test
+    void singleBlockWithWallsOnlyHasNoBottomAndTopFace() {
+        Region region = cuboid(new Vec3i(3, 64, 5), new Vec3i(3, 64, 5), RegionFlags.WALLS_ONLY);
+
+        // Four side walls with four vertices each
+        assertEquals(16, faces(region).size());
+    }
+
+    @Test
+    void largerCuboidWithWallsOnlyLeavesOutTwoFaces() {
+        Region filled = cuboid(new Vec3i(0, 64, 0), new Vec3i(0, 65, 0));
+        Region wallsOnly = cuboid(new Vec3i(0, 64, 0), new Vec3i(0, 65, 0), RegionFlags.WALLS_ONLY);
+
+        assertEquals(faces(filled).size() - 8, faces(wallsOnly).size());
+    }
+
     private List<float[]> outline(Region region) {
         Recorder recorder = new Recorder();
         render.renderOutline(new PoseStack().last(), recorder, region, (CuboidShape) region.shape());
@@ -58,10 +75,15 @@ class CuboidRenderTest {
     }
 
     private static Region cuboid(Vec3i lower, Vec3i upper) {
+        return cuboid(lower, upper, (byte) 0);
+    }
+
+    private static Region cuboid(Vec3i lower, Vec3i upper, byte flags) {
         return Region.builder(RegionType.CUBOID)
                 .id(UUID.randomUUID())
                 .color(new Color(0xFF3399FF, true))
                 .shape(new CuboidShape(lower, upper, 0))
+                .flags(flags)
                 .build();
     }
 

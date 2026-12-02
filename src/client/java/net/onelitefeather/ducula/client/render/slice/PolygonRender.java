@@ -80,6 +80,10 @@ public class PolygonRender extends AbstractShapeRender<PolygonShape> {
             renderQuad(consumer, matrix, p1.x(), y1, p1.z(), p2.x(), y1, p2.z(), p2.x(), y2, p2.z(), p1.x(), y2, p1.z(), color);
         }
 
+        if (isWallsOnly(region)) {
+            return;
+        }
+
         // Bottom & Top faces, triangulated so concave polygons are filled correctly
         renderPolygonCaps(consumer, matrix, outline, y1, y2, color);
     }

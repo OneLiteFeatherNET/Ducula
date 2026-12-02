@@ -39,11 +39,16 @@ public class CuboidRender extends AbstractShapeRender<CuboidShape> {
             Region region,
             CuboidShape cuboid
     ) {
+        boolean wallsOnly = isWallsOnly(region);
         if (isSingleBlock(cuboid)) {
-            renderBoxFaces(consumer, pose.pose(), getBounds(cuboid), getFaceColor(region));
+            if (wallsOnly) {
+                renderBoxWalls(consumer, pose.pose(), getBounds(cuboid), getFaceColor(region));
+            } else {
+                renderBoxFaces(consumer, pose.pose(), getBounds(cuboid), getFaceColor(region));
+            }
             return;
         }
-        renderBoxWithCornersFaces(consumer, pose.pose(), getBounds(cuboid), getFaceColor(region));
+        renderBoxWithCornersFaces(consumer, pose.pose(), getBounds(cuboid), getFaceColor(region), wallsOnly);
     }
 
     private Bounds getBounds(CuboidShape cuboid) {
