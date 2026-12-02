@@ -5,6 +5,7 @@ import net.onelitefeather.ducula.client.DuculaModClient;
 import net.onelitefeather.ducula.client.network.packet.RegionAddPayload;
 import net.onelitefeather.ducula.region.Region;
 import net.onelitefeather.ducula.region.shape.CuboidShape;
+import net.onelitefeather.ducula.region.shape.CustomShape;
 import net.onelitefeather.ducula.region.shape.PointShape;
 import net.onelitefeather.ducula.region.shape.PolygonShape;
 import net.onelitefeather.ducula.region.shape.Shape;
@@ -96,6 +97,14 @@ public class RegionStoreService {
         if (payload.shapeType() == RegionType.POINT.shapeType()) {
             Vec3i pos = new Vec3i((int) Math.floor(points[0]), (int) Math.floor(points[1]), (int) Math.floor(points[2]));
             return new PointShape(pos);
+        }
+
+        if (payload.shapeType() == RegionType.CUSTOM.shapeType()) {
+            List<Vec3i> path = new ArrayList<>(points.length / 3);
+            for (int i = 0; i + 2 < points.length; i += 3) {
+                path.add(new Vec3i((int) Math.floor(points[i]), (int) Math.floor(points[i + 1]), (int) Math.floor(points[i + 2])));
+            }
+            return new CustomShape(path);
         }
 
         if (payload.shapeType() == RegionType.POLYGON.shapeType()) {

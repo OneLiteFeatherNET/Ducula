@@ -8,12 +8,14 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.Vec3;
 import net.onelitefeather.ducula.client.render.slice.CuboidRender;
+import net.onelitefeather.ducula.client.render.slice.CustomRender;
 import net.onelitefeather.ducula.client.render.slice.PointRender;
 import net.onelitefeather.ducula.client.render.slice.PolygonRender;
 import net.onelitefeather.ducula.client.render.slice.ShapeRender;
 import net.onelitefeather.ducula.client.service.RegionStoreService;
 import net.onelitefeather.ducula.region.Region;
 import net.onelitefeather.ducula.region.shape.CuboidShape;
+import net.onelitefeather.ducula.region.shape.CustomShape;
 import net.onelitefeather.ducula.region.shape.PointShape;
 import net.onelitefeather.ducula.region.shape.PolygonShape;
 import net.onelitefeather.ducula.region.shape.Shape;
@@ -44,6 +46,7 @@ public class RegionRenderer {
         registerSlice(CuboidShape.class, new CuboidRender());
         registerSlice(PolygonShape.class, new PolygonRender());
         registerSlice(PointShape.class, new PointRender());
+        registerSlice(CustomShape.class, new CustomRender());
     }
 
     /**
