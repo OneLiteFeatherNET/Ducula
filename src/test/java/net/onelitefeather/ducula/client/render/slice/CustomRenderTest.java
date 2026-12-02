@@ -23,14 +23,17 @@ class CustomRenderTest {
     private final CustomRender render = new CustomRender();
 
     @Test
-    void outlineConnectsThePointsThroughTheBlockCenters() {
+    void outlineRunsOnTopOfTheBlocks() {
         List<float[]> vertices = outline(path(0xFF3399FF, new Vec3i(0, 64, 0), new Vec3i(5, 64, 0), new Vec3i(5, 64, 3)));
 
+        // Slightly above the top face, so the line isn't hidden inside the clicked blocks
+        float top = 65 + CustomRender.SURFACE_OFFSET;
         assertEquals(4, vertices.size());
-        assertVertex(vertices.get(0), 0.5f, 64.5f, 0.5f);
-        assertVertex(vertices.get(1), 5.5f, 64.5f, 0.5f);
-        assertVertex(vertices.get(2), 5.5f, 64.5f, 0.5f);
-        assertVertex(vertices.get(3), 5.5f, 64.5f, 3.5f);
+        assertVertex(vertices.get(0), 0.5f, top, 0.5f);
+        assertVertex(vertices.get(1), 5.5f, top, 0.5f);
+        assertVertex(vertices.get(2), 5.5f, top, 0.5f);
+        assertVertex(vertices.get(3), 5.5f, top, 3.5f);
+        assertTrue(CustomRender.SURFACE_OFFSET > 0);
     }
 
     @Test
