@@ -3,6 +3,7 @@ package net.onelitefeather.ducula.client.service;
 import net.minecraft.core.Vec3i;
 import net.onelitefeather.ducula.client.network.packet.RegionAddPayload;
 import net.onelitefeather.ducula.region.Region;
+import net.onelitefeather.ducula.region.RegionFlags;
 import net.onelitefeather.ducula.region.shape.CuboidShape;
 import net.onelitefeather.ducula.region.shape.CustomShape;
 import net.onelitefeather.ducula.region.shape.PointShape;
@@ -268,6 +269,22 @@ class RegionStoreServiceTest {
         ));
 
         assertNull(regionStore.get(id).orElseThrow().label());
+    }
+
+    @Test
+    void testAddAndBuildKeepsTheFlags() {
+        UUID id = UUID.randomUUID();
+        double[] points = new double[]{2.0, 64.0, 3.0, 2.0, 64.0, 3.0};
+        byte flags = RegionFlags.LABELED | RegionFlags.WALLS_ONLY;
+        regionStore.addAndBuild(new RegionAddPayload(
+                (byte) 0x10, id, null, (byte) 0x01, flags, Color.BLUE.getRGB(), 2, points,
+                "Room".getBytes(StandardCharsets.UTF_8)
+        ));
+
+        Region region = regionStore.get(id).orElseThrow();
+        assertEquals(flags, region.flags());
+        assertTrue(region.hasFlag(RegionFlags.WALLS_ONLY));
+        assertFalse(region.hasFlag(RegionFlags.HIGHLIGHT));
     }
 
     @Test
