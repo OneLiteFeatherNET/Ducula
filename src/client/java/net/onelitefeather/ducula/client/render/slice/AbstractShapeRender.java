@@ -20,6 +20,7 @@ import java.awt.Color;
 public abstract class AbstractShapeRender<T extends Shape> implements ShapeRender<T> {
 
     protected static final float DEFAULT_LINE_WIDTH = 2.0f;
+    protected static final float HIGHLIGHT_LINE_WIDTH = 3.0f;
     protected static final float CORNER_LINE_WIDTH = 4.0f;
     protected static final float CORNER_MARKER_SIZE = 0.12f;
     protected static final float MIN_OUTLINE_ALPHA = 0.85f;
@@ -27,14 +28,22 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
     protected static final float MAX_FACE_ALPHA = 0.3f;
     protected static final float WALL_ALPHA_MULTIPLIER = 0.15f;
     protected static final float MAX_WALL_ALPHA = 0.15f;
+    protected static final float HIGHLIGHT_ALPHA_MULTIPLIER = 2.0f;
+    protected static final float MAX_HIGHLIGHT_ALPHA = 0.45f;
     protected static final float MARKER_BRIGHTNESS = 0.6f;
     protected static final float MARKER_GROWTH = 0.002f;
 
     public record Bounds(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {}
 
+    /**
+     * Returns the color of the edges. Highlighted regions are drawn fully opaque.
+     *
+     * @param region the region
+     * @return the color of the edges
+     */
     protected Color getOutlineColor(Region region) {
         Color c = region.color();
-        float alpha = Math.max(c.getAlpha() / 255.0f, MIN_OUTLINE_ALPHA);
+        float alpha = isHighlighted(region) ? 1.0f : Math.max(c.getAlpha() / 255.0f, MIN_OUTLINE_ALPHA);
         return new Color(c.getRed() / 255.0f, c.getGreen() / 255.0f, c.getBlue() / 255.0f, alpha);
     }
 
@@ -55,7 +64,7 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
 
     /**
      * Returns the color of the faces. Regions which only show their walls get a lighter color, so the area behind
-     * them stays visible.
+     * them stays visible. Highlighted regions get a stronger color.
      *
      * @param region the region
      * @return the color of the faces
@@ -66,6 +75,9 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
         float multiplier = wallsOnly ? WALL_ALPHA_MULTIPLIER : FACE_ALPHA_MULTIPLIER;
         float max = wallsOnly ? MAX_WALL_ALPHA : MAX_FACE_ALPHA;
         float alpha = Math.min((c.getAlpha() / 255.0f) * multiplier, max);
+        if (isHighlighted(region)) {
+            alpha = Math.min(alpha * HIGHLIGHT_ALPHA_MULTIPLIER, MAX_HIGHLIGHT_ALPHA);
+        }
         return new Color(c.getRed() / 255.0f, c.getGreen() / 255.0f, c.getBlue() / 255.0f, alpha);
     }
 
@@ -77,6 +89,26 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
      */
     protected static boolean isWallsOnly(Region region) {
         return region.hasFlag(RegionFlags.WALLS_ONLY);
+    }
+
+    /**
+     * Checks if the region is highlighted, for example the room in which the player stands.
+     *
+     * @param region the region
+     * @return {@code true} if the region is highlighted
+     */
+    protected static boolean isHighlighted(Region region) {
+        return region.hasFlag(RegionFlags.HIGHLIGHT);
+    }
+
+    /**
+     * Returns the width of the edges. Highlighted regions get thicker edges.
+     *
+     * @param region the region
+     * @return the width of the edges
+     */
+    protected static float getLineWidth(Region region) {
+        return isHighlighted(region) ? HIGHLIGHT_LINE_WIDTH : DEFAULT_LINE_WIDTH;
     }
 
     protected void renderLine(
@@ -140,7 +172,17 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
             Bounds b,
             Color color
     ) {
-        renderBoxOutline(pose, consumer, b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ(), color);
+        renderBoxOutline(pose, consumer, b, color, DEFAULT_LINE_WIDTH);
+    }
+
+    protected void renderBoxOutline(
+            PoseStack.Pose pose,
+            VertexConsumer consumer,
+            Bounds b,
+            Color color,
+            float lineWidth
+    ) {
+        renderBoxOutline(pose, consumer, b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ(), color, lineWidth);
     }
 
     protected void renderBoxOutline(
@@ -246,9 +288,10 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
             PoseStack.Pose pose,
             VertexConsumer consumer,
             Bounds b,
-            Color color
+            Color color,
+            float lineWidth
     ) {
-        renderBoxOutline(pose, consumer, b, color);
+        renderBoxOutline(pose, consumer, b, color, lineWidth);
         renderCornerMarkerOutline(pose, consumer, b.minX(), b.minY(), b.minZ(), color);
         renderCornerMarkerOutline(pose, consumer, b.maxX(), b.minY(), b.minZ(), color);
         renderCornerMarkerOutline(pose, consumer, b.minX(), b.minY(), b.maxZ(), color);

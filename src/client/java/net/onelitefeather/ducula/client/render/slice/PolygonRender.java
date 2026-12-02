@@ -33,6 +33,7 @@ public class PolygonRender extends AbstractShapeRender<PolygonShape> {
         }
 
         Color color = getOutlineColor(region);
+        float lineWidth = getLineWidth(region);
         Color markerColor = getMarkerColor(region);
         int markerY = (int) Math.floor(polygon.yMin());
         float y1 = (float) polygon.yMin();
@@ -44,9 +45,9 @@ public class PolygonRender extends AbstractShapeRender<PolygonShape> {
             PolygonFootprint.Point p2 = outline.get((i + 1) % n);
 
             // Bottom edge, top edge, vertical pillar
-            renderLine(pose, consumer, p1.x(), y1, p1.z(), p2.x(), y1, p2.z(), color);
-            renderLine(pose, consumer, p1.x(), y2, p1.z(), p2.x(), y2, p2.z(), color);
-            renderLine(pose, consumer, p1.x(), y1, p1.z(), p1.x(), y2, p1.z(), color);
+            renderLine(pose, consumer, p1.x(), y1, p1.z(), p2.x(), y1, p2.z(), color, lineWidth);
+            renderLine(pose, consumer, p1.x(), y2, p1.z(), p2.x(), y2, p2.z(), color, lineWidth);
+            renderLine(pose, consumer, p1.x(), y1, p1.z(), p1.x(), y2, p1.z(), color, lineWidth);
 
             // Marks the block of the corner, only at the bottom where it was set
             Vec3i corner = vertices.get(i);
