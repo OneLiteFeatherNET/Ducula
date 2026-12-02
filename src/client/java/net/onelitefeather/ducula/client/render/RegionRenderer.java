@@ -6,14 +6,19 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 import net.onelitefeather.ducula.client.render.slice.CuboidRender;
+import net.onelitefeather.ducula.client.render.slice.CustomRender;
 import net.onelitefeather.ducula.client.render.slice.PointRender;
 import net.onelitefeather.ducula.client.render.slice.PolygonRender;
 import net.onelitefeather.ducula.client.render.slice.ShapeRender;
 import net.onelitefeather.ducula.client.service.RegionStoreService;
 import net.onelitefeather.ducula.region.Region;
 import net.onelitefeather.ducula.region.shape.CuboidShape;
+import net.onelitefeather.ducula.region.shape.CustomShape;
 import net.onelitefeather.ducula.region.shape.PointShape;
 import net.onelitefeather.ducula.region.shape.PolygonShape;
 import net.onelitefeather.ducula.region.shape.Shape;
@@ -44,6 +49,7 @@ public class RegionRenderer {
         registerSlice(CuboidShape.class, new CuboidRender());
         registerSlice(PolygonShape.class, new PolygonRender());
         registerSlice(PointShape.class, new PointRender());
+        registerSlice(CustomShape.class, new CustomRender());
     }
 
     /**
@@ -96,7 +102,7 @@ public class RegionRenderer {
             return;
         }
 
-        var cameraState = context.levelState().cameraRenderState;
+        CameraRenderState cameraState = context.levelState().cameraRenderState;
         if (cameraState == null || cameraState.pos == null) {
             return;
         }
@@ -121,7 +127,28 @@ public class RegionRenderer {
             }
         });
 
+        submitLabels(collector, poseStack, regions, cameraState);
+
         poseStack.popPose();
+    }
+
+    private void submitLabels(
+            SubmitNodeCollector collector,
+            PoseStack poseStack,
+            Collection<Region> regions,
+            CameraRenderState cameraState
+    ) {
+        for (Region region : regions) {
+            String label = region.label();
+            if (label == null || region.shape() == null) {
+                continue;
+            }
+            Vec3 anchor = RegionLabels.anchor(region.shape());
+            if (anchor == null || !RegionLabels.isNearby(anchor, cameraState.pos)) {
+                continue;
+            }
+            collector.submitNameTag(poseStack, anchor, 0, Component.literal(label), true, LightCoordsUtil.FULL_BRIGHT, cameraState);
+        }
     }
 
     public void renderRegionOutline(PoseStack.Pose pose, VertexConsumer consumer, Region region) {
