@@ -13,6 +13,7 @@ import net.onelitefeather.ducula.client.network.packet.RegionAddPayload;
 import net.onelitefeather.ducula.client.network.packet.RegionBatchPayload;
 import net.onelitefeather.ducula.client.network.packet.RegionClearPayload;
 import net.onelitefeather.ducula.client.network.packet.RegionRemovePayload;
+import net.onelitefeather.ducula.client.network.packet.RegionSelectPayload;
 import net.onelitefeather.ducula.client.network.packet.ServerboundHandshakePayload;
 import net.onelitefeather.ducula.client.service.RegionStoreService;
 
@@ -21,6 +22,7 @@ public record PacketListener(RegionStoreService regionStore) {
     public void registerGlobalReceiver() {
         // Register payload codecs
         PayloadTypeRegistry.serverboundPlay().register(ClientboundHandshakePayload.PAYLOAD_TYPE, ClientboundHandshakePayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(RegionSelectPayload.PAYLOAD_TYPE, RegionSelectPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ServerboundHandshakePayload.PAYLOAD_TYPE, ServerboundHandshakePayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(RegionAddPayload.PAYLOAD_TYPE, RegionAddPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(RegionRemovePayload.PAYLOAD_TYPE, RegionRemovePayload.CODEC);

@@ -3,6 +3,7 @@ package net.onelitefeather.ducula.client;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
+import net.onelitefeather.ducula.client.input.RegionSelectKey;
 import net.onelitefeather.ducula.client.network.PacketListener;
 import net.onelitefeather.ducula.client.render.RegionRenderer;
 import net.onelitefeather.ducula.client.service.RegionStoreService;
@@ -25,6 +26,8 @@ public class DuculaModClient implements ClientModInitializer {
 
         this.regionRenderer = new RegionRenderer(this.regionStore);
         this.regionRenderer.register();
+
+        new RegionSelectKey(this.regionStore).register();
     }
 
     public PacketListener getPacketListener() {
