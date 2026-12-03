@@ -93,13 +93,13 @@ public abstract class AbstractShapeRender<T extends Shape> implements ShapeRende
     }
 
     /**
-     * Checks if the region is highlighted, for example the room in which the player stands.
+     * Checks if the region is highlighted, for example the room in which the player stands and its markers.
      *
      * @param region the region
      * @return {@code true} if the region is highlighted
      */
     protected static boolean isHighlighted(Region region) {
-        return region.hasFlag(RegionFlags.HIGHLIGHT);
+        return region.isHighlighted();
     }
 
     /**
