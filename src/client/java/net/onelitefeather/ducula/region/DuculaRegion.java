@@ -21,5 +21,5 @@ import java.util.UUID;
  * @version 1.0.0
  * @since 0.1.0
  */
-public record DuculaRegion(UUID id, RegionType type, Color color, Shape shape, @Nullable String label, byte flags, long highlightChangedAt) implements Region {
+public record DuculaRegion(UUID id, RegionType type, Color color, Shape shape, @Nullable String label, byte flags, long highlightChangedAt, @Nullable UUID parentId, boolean parentHighlighted) implements Region {
 }

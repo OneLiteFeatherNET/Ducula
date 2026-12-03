@@ -82,12 +82,36 @@ public sealed interface Region permits DuculaRegion {
     }
 
     /**
-     * Gets the time when the {@link RegionFlags#HIGHLIGHT} flag of the region last changed, used to fade the
-     * highlight in and out.
+     * Gets the time when the highlight of the region last changed, used to fade the highlight in and out.
+     * The highlight changes with the {@link RegionFlags#HIGHLIGHT} flag of the region or of its parent.
      *
      * @return the time in milliseconds or {@code 0} if the highlight never changed
      */
     long highlightChangedAt();
+
+    /**
+     * Gets the identifier of the parent region. A region is removed together with its parent and is highlighted
+     * together with it.
+     *
+     * @return the identifier of the parent or {@code null} if the region has no parent
+     */
+    @Nullable UUID parentId();
+
+    /**
+     * Checks if the parent of the region is highlighted.
+     *
+     * @return {@code true} if the region has a highlighted parent
+     */
+    boolean parentHighlighted();
+
+    /**
+     * Checks if the region is highlighted, either by its own {@link RegionFlags#HIGHLIGHT} flag or by its parent.
+     *
+     * @return {@code true} if the region is highlighted
+     */
+    default boolean isHighlighted() {
+        return hasFlag(RegionFlags.HIGHLIGHT) || parentHighlighted();
+    }
 
     /**
      * Builder interface for constructing instances of {@link Region}.
@@ -151,6 +175,24 @@ public sealed interface Region permits DuculaRegion {
          */
         @Contract("_ -> this")
         Region.Builder highlightChangedAt(long highlightChangedAt);
+
+        /**
+         * Sets the identifier of the parent region.
+         *
+         * @param parentId the identifier of the parent or {@code null} if the region has no parent
+         * @return this builder instance
+         */
+        @Contract("_ -> this")
+        Region.Builder parentId(@Nullable UUID parentId);
+
+        /**
+         * Sets if the parent of the region is highlighted.
+         *
+         * @param parentHighlighted {@code true} if the parent is highlighted
+         * @return this builder instance
+         */
+        @Contract("_ -> this")
+        Region.Builder parentHighlighted(boolean parentHighlighted);
 
         /**
          * Builds the region instance with the specified properties.

@@ -26,16 +26,21 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Stores the regions which the server sent. A region with a parent is removed together with its parent and is
+ * highlighted while its parent is highlighted.
+ */
 public class RegionStoreService {
 
     private final Map<UUID, Region> regions = new ConcurrentHashMap<>();
 
     public void add(Region region) {
         this.regions.put(region.id(), region);
+        updateChildren(region);
     }
 
     public void addAndBuild(RegionAddPayload payload) {
-        Region region = createRegionFromPayload(payload, highlightChangedAt(payload));
+        Region region = createRegionFromPayload(payload);
         if (region != null) {
             this.add(region);
             DuculaModClient.LOGGER.info("Successfully added region to store: id={}, type={}, shape={}, totalRegions={}",
@@ -46,8 +51,18 @@ public class RegionStoreService {
         }
     }
 
+    /**
+     * Removes the region and all regions below it.
+     *
+     * @param uuid the identifier of the region
+     */
     public void remove(UUID uuid) {
         this.regions.remove(uuid);
+        List<UUID> children = this.regions.values().stream()
+                .filter(region -> uuid.equals(region.parentId()))
+                .map(Region::id)
+                .toList();
+        children.forEach(this::remove);
     }
 
     public void clear() {
@@ -79,19 +94,54 @@ public class RegionStoreService {
      * @param payload the payload of the new region
      * @return the time in milliseconds or {@code 0} if the highlight never changed
      */
-    private long highlightChangedAt(RegionAddPayload payload) {
+    private long highlightChangedAt(RegionAddPayload payload, boolean parentHighlighted) {
         Region previous = this.regions.get(payload.regionId());
         if (previous == null) {
             return 0;
         }
-        boolean highlighted = RegionFlags.has(payload.flags(), RegionFlags.HIGHLIGHT);
-        if (previous.hasFlag(RegionFlags.HIGHLIGHT) != highlighted) {
+        boolean highlighted = RegionFlags.has(payload.flags(), RegionFlags.HIGHLIGHT) || parentHighlighted;
+        if (previous.isHighlighted() != highlighted) {
             return System.currentTimeMillis();
         }
         return previous.highlightChangedAt();
     }
 
-    private @Nullable Region createRegionFromPayload(RegionAddPayload payload, long highlightChangedAt) {
+    private boolean isHighlighted(@Nullable UUID regionId) {
+        if (regionId == null) return false;
+        Region region = this.regions.get(regionId);
+        return region != null && region.isHighlighted();
+    }
+
+    /**
+     * Passes the highlight of the region on to the regions below it. A child which arrived before its parent gets
+     * the highlight of the parent this way as well.
+     *
+     * @param parent the region whose children are updated
+     */
+    private void updateChildren(Region parent) {
+        boolean highlighted = parent.isHighlighted();
+        List<Region> children = this.regions.values().stream()
+                .filter(region -> parent.id().equals(region.parentId()) && region.parentHighlighted() != highlighted)
+                .toList();
+        for (Region child : children) {
+            boolean changed = child.isHighlighted() != (child.hasFlag(RegionFlags.HIGHLIGHT) || highlighted);
+            Region updated = Region.builder(child.type())
+                    .id(child.id())
+                    .color(child.color())
+                    .shape(child.shape())
+                    .label(child.label())
+                    .flags(child.flags())
+                    // The child fades together with its parent
+                    .highlightChangedAt(changed ? parent.highlightChangedAt() : child.highlightChangedAt())
+                    .parentId(child.parentId())
+                    .parentHighlighted(highlighted)
+                    .build();
+            this.regions.put(updated.id(), updated);
+            updateChildren(updated);
+        }
+    }
+
+    private @Nullable Region createRegionFromPayload(RegionAddPayload payload) {
         RegionType regionType = RegionType.byShapeType(payload.shapeType());
         if (regionType == null) {
             regionType = RegionType.CUBOID;
@@ -103,6 +153,7 @@ public class RegionStoreService {
         }
 
         Color color = new Color(payload.color(), true);
+        boolean parentHighlighted = isHighlighted(payload.parentId());
 
         return Region.builder(regionType)
                 .id(payload.regionId())
@@ -110,7 +161,9 @@ public class RegionStoreService {
                 .shape(shape)
                 .label(readLabel(payload))
                 .flags(payload.flags())
-                .highlightChangedAt(highlightChangedAt)
+                .highlightChangedAt(highlightChangedAt(payload, parentHighlighted))
+                .parentId(payload.parentId())
+                .parentHighlighted(parentHighlighted)
                 .build();
     }
 
