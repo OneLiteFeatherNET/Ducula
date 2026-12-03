@@ -116,7 +116,7 @@ Eine Region mit bereits bekannter `regionId` wird ersetzt.
 | `0x02` | `POLYGON` | N | Floors und Räume: alle Ecken unten, dann alle Ecken oben |
 | `0x03` | `CYLINDER` | – | Reserviert, die Mod zeichnet ihn als Box aus den ersten beiden Punkten |
 | `0x04` | `SPHERE` | – | Reserviert, die Mod zeichnet sie als Box aus den ersten beiden Punkten |
-| `0x05` | `POINT` | 1 | Ungenutzt |
+| `0x05` | `POINT` | 1 | Scares und Item-Spawns im Room-Modus, als kleiner Würfel in der Blockmitte |
 | `0x06` | `CUSTOM` | N | Linienzug der Zeichen-Vorschau, Punkte der Reihe nach verbunden |
 
 > [!NOTE]
@@ -182,7 +182,8 @@ Eine Region mit bereits bekannter `regionId` wird ersetzt.
 | HELLO akzeptiert | `REGION_BATCH` mit den Regionen der aktuellen Ansicht und der Zeichen-Vorschau |
 | Ansicht im Setup wechselt | `REGIONS_CLEAR`, dann `REGION_BATCH` der neuen Ansicht |
 | Floor, Raum oder Tür hinzugefügt / geändert | `REGION_ADD` bzw. `REGION_BATCH` (gleiche ID ersetzt) |
-| Floor, Raum oder Tür gelöscht | `REGION_REMOVE` |
+| Floor, Raum oder Tür gelöscht | `REGION_REMOVE`, im Room-Modus auch für die Scares und Item-Spawns des Raums |
+| Scare oder Item-Spawn platziert / gelöscht | `REGION_ADD` bzw. `REGION_REMOVE`, nur im Room-Modus |
 | Spieler betritt einen anderen Raum | `REGION_BATCH` mit altem und neuem Raum (`HIGHLIGHT` gewechselt) |
 | Zeichen-Vorschau ändert sich | `REGION_REMOVE` der alten Vorschau, `REGION_BATCH` der neuen |
 
