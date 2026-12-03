@@ -4,7 +4,7 @@ plugins {
     //id("fabric-loom") version "1.10.5"
 }
 
-version = project.property("mod_version") as String
+version = "0.0.0" // x-release-please-version
 group = project.property("maven_group") as String
 
 base {

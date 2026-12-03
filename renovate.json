@@ -1,13 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended",
-    ":semanticCommitsDisabled"
+    "github>OneLiteFeatherNET/renovate:default(OneLiteFeatherNET/ducula-maintainers)"
   ],
-  "labels": [
-    "renovate"
-  ],
-  "rebaseWhen": "conflicted",
   "packageRules": [
     {
       "matchUpdateTypes": [
