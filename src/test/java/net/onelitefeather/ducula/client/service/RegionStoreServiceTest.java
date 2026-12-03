@@ -9,6 +9,7 @@ import net.onelitefeather.ducula.region.shape.CustomShape;
 import net.onelitefeather.ducula.region.shape.PointShape;
 import net.onelitefeather.ducula.region.shape.PolygonShape;
 import net.onelitefeather.ducula.region.type.RegionType;
+import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -332,6 +333,98 @@ class RegionStoreServiceTest {
         ));
 
         assertNull(regionStore.get(id).orElseThrow().label());
+    }
+
+    private static RegionAddPayload markerPayload(UUID id, @Nullable UUID parentId) {
+        return new RegionAddPayload((byte) 0x10, id, parentId, (byte) 0x05, (byte) 0, Color.MAGENTA.getRGB(), 1, new double[]{2, 64, 3}, new byte[0]);
+    }
+
+    @Test
+    void testRemoveAlsoRemovesTheChildrenAndTheirChildren() {
+        UUID room = UUID.randomUUID();
+        UUID marker = UUID.randomUUID();
+        UUID nested = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        regionStore.addAndBuild(roomPayload(room, (byte) 0));
+        regionStore.addAndBuild(markerPayload(marker, room));
+        regionStore.addAndBuild(markerPayload(nested, marker));
+        regionStore.addAndBuild(markerPayload(other, null));
+
+        regionStore.remove(room);
+
+        assertEquals(1, regionStore.size());
+        assertTrue(regionStore.get(other).isPresent());
+    }
+
+    @Test
+    void testReplacingTheParentKeepsTheChildren() {
+        UUID room = UUID.randomUUID();
+        UUID marker = UUID.randomUUID();
+        regionStore.addAndBuild(roomPayload(room, (byte) 0));
+        regionStore.addAndBuild(markerPayload(marker, room));
+
+        regionStore.addAndBuild(roomPayload(room, RegionFlags.HIGHLIGHT));
+
+        assertEquals(room, regionStore.get(marker).orElseThrow().parentId());
+        assertEquals(2, regionStore.size());
+    }
+
+    @Test
+    void testChildOfAHighlightedParentIsHighlighted() {
+        UUID room = UUID.randomUUID();
+        UUID marker = UUID.randomUUID();
+        regionStore.addAndBuild(roomPayload(room, RegionFlags.HIGHLIGHT));
+
+        regionStore.addAndBuild(markerPayload(marker, room));
+
+        Region child = regionStore.get(marker).orElseThrow();
+        assertTrue(child.isHighlighted());
+        assertFalse(child.hasFlag(RegionFlags.HIGHLIGHT));
+        assertEquals(0, child.highlightChangedAt());
+    }
+
+    @Test
+    void testChildWhichArrivesBeforeItsParentGetsTheHighlight() {
+        UUID room = UUID.randomUUID();
+        UUID marker = UUID.randomUUID();
+
+        regionStore.readBatch(List.of(markerPayload(marker, room), roomPayload(room, RegionFlags.HIGHLIGHT)));
+
+        assertTrue(regionStore.get(marker).orElseThrow().isHighlighted());
+    }
+
+    @Test
+    void testHighlightingTheParentHighlightsTheChildrenWithTheSameFade() {
+        UUID room = UUID.randomUUID();
+        UUID marker = UUID.randomUUID();
+        UUID nested = UUID.randomUUID();
+        regionStore.addAndBuild(roomPayload(room, (byte) 0));
+        regionStore.addAndBuild(markerPayload(marker, room));
+        regionStore.addAndBuild(markerPayload(nested, marker));
+
+        regionStore.addAndBuild(roomPayload(room, RegionFlags.HIGHLIGHT));
+
+        long changedAt = regionStore.get(room).orElseThrow().highlightChangedAt();
+        assertTrue(changedAt > 0);
+        for (UUID id : List.of(marker, nested)) {
+            Region child = regionStore.get(id).orElseThrow();
+            assertTrue(child.isHighlighted());
+            assertEquals(changedAt, child.highlightChangedAt());
+        }
+    }
+
+    @Test
+    void testRemovingTheHighlightOfTheParentRemovesItFromTheChildren() {
+        UUID room = UUID.randomUUID();
+        UUID marker = UUID.randomUUID();
+        regionStore.addAndBuild(roomPayload(room, RegionFlags.HIGHLIGHT));
+        regionStore.addAndBuild(markerPayload(marker, room));
+
+        regionStore.addAndBuild(roomPayload(room, (byte) 0));
+
+        Region child = regionStore.get(marker).orElseThrow();
+        assertFalse(child.isHighlighted());
+        assertEquals(regionStore.get(room).orElseThrow().highlightChangedAt(), child.highlightChangedAt());
     }
 
     @Test

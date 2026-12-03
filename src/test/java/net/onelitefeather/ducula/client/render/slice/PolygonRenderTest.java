@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.core.Vec3i;
 import net.onelitefeather.ducula.region.Region;
 import net.onelitefeather.ducula.region.RegionFlags;
+import net.onelitefeather.ducula.region.shape.PointShape;
 import net.onelitefeather.ducula.region.shape.PolygonShape;
 import net.onelitefeather.ducula.region.type.RegionType;
 import org.junit.jupiter.api.Test;
@@ -177,6 +178,18 @@ class PolygonRenderTest {
 
         assertEquals(1.0f, AbstractShapeRender.highlightProgress(region, 1000), EPSILON);
         assertEquals(0.0f, AbstractShapeRender.highlightProgress(region, 1000 + AbstractShapeRender.HIGHLIGHT_FADE_MILLIS), EPSILON);
+    }
+
+    @Test
+    void highlightOfTheParentCountsAsHighlight() {
+        Region child = Region.builder(RegionType.POINT)
+                .id(UUID.randomUUID())
+                .color(Color.MAGENTA)
+                .shape(new PointShape(new Vec3i(2, 64, 3)))
+                .parentHighlighted(true)
+                .build();
+
+        assertEquals(1.0f, AbstractShapeRender.highlightProgress(child, 1000), EPSILON);
     }
 
     @Test
