@@ -118,8 +118,8 @@ Eine Region mit `parentId` ist ein Kind dieser Region:
   Elternregion hervorgehoben ist, und blendet zusammen mit ihr ein und aus.
 - Ein Kind darf vor seiner Elternregion ankommen, z. B. weiter vorne im selben `REGION_BATCH`.
 
-Der Server sendet Scares und Item-Spawns als Kinder ihres Raums. Floors, Räume und Türen haben
-keine Elternregion, eine Tür gehört zu zwei Räumen.
+Der Server sendet Scares und Item-Spawns als Kinder ihres Raums. Floors, Räume, Türen und die
+Positionen im Outside-Modus haben keine Elternregion, eine Tür gehört zu zwei Räumen.
 
 ### Shape-Typen
 
@@ -211,6 +211,7 @@ Was eine Auswahl bewirkt, entscheidet der Server. Im Setup öffnet sie den Lösc
 |---|---|---|
 | Tür | Layout und Room | Lösch-Dialog der Tür |
 | Scare oder Item-Spawn | Room | Lösch-Dialog des Markers |
+| Marvin oder ein Gate | Outside | Lösch-Dialog der Position |
 
 Andere IDs, Regionen außerhalb der aktuellen Ansicht und Spieler ohne akzeptierte Mod ignoriert
 der Server.
@@ -226,6 +227,7 @@ der Server.
 | Floor, Raum oder Tür hinzugefügt / geändert | `REGION_ADD` bzw. `REGION_BATCH` (gleiche ID ersetzt) |
 | Floor, Raum oder Tür gelöscht | `REGION_REMOVE`, die Mod entfernt die Scares und Item-Spawns eines Raums mit |
 | Scare oder Item-Spawn platziert / gelöscht | `REGION_ADD` bzw. `REGION_REMOVE`, nur im Room-Modus |
+| Marvin oder ein Gate gesetzt / gelöscht, Schlüssel eines Gates geändert | `REGION_ADD` bzw. `REGION_REMOVE`, nur im Outside-Modus |
 | Spieler betritt einen anderen Raum | `REGION_BATCH` mit altem und neuem Raum (`HIGHLIGHT` gewechselt) |
 | Zeichen-Vorschau ändert sich | `REGION_REMOVE` der alten Vorschau, `REGION_BATCH` der neuen |
 
