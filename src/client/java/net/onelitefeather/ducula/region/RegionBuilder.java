@@ -16,6 +16,8 @@ public final class RegionBuilder implements Region.Builder {
     private @Nullable String label;
     private byte flags;
     private long highlightChangedAt;
+    private @Nullable UUID parentId;
+    private boolean parentHighlighted;
 
     public RegionBuilder(RegionType type) {
         this.type = type;
@@ -76,7 +78,19 @@ public final class RegionBuilder implements Region.Builder {
     }
 
     @Override
+    public Region.Builder parentId(@Nullable UUID parentId) {
+        this.parentId = parentId;
+        return this;
+    }
+
+    @Override
+    public Region.Builder parentHighlighted(boolean parentHighlighted) {
+        this.parentHighlighted = parentHighlighted;
+        return this;
+    }
+
+    @Override
     public Region build() {
-        return new DuculaRegion(id, type, color, shape, label, flags, highlightChangedAt);
+        return new DuculaRegion(id, type, color, shape, label, flags, highlightChangedAt, parentId, parentHighlighted);
     }
 }

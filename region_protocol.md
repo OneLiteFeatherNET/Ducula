@@ -104,9 +104,18 @@ Eine Region mit bereits bekannter `regionId` wird ersetzt.
 └──────────────────────────────────────────────────────────────┘
 ```
 
-> [!NOTE]
-> Der Server sendet aktuell alle Regionen ohne Elternregion (`hasParent = 0x00`),
-> die Mod wertet `parentId` nicht aus.
+### Elternregion
+
+Eine Region mit `parentId` ist ein Kind dieser Region:
+
+- **Mitlöschen:** `REGION_REMOVE` entfernt die Region und alle ihre Kinder, auch deren Kinder.
+  Ein `REGION_ADD` mit derselben ID ersetzt nur die Region selbst, die Kinder bleiben.
+- **Hervorheben:** Ein Kind gilt als hervorgehoben, wenn es selbst `HIGHLIGHT` hat oder seine
+  Elternregion hervorgehoben ist, und blendet zusammen mit ihr ein und aus.
+- Ein Kind darf vor seiner Elternregion ankommen, z. B. weiter vorne im selben `REGION_BATCH`.
+
+Der Server sendet Scares und Item-Spawns als Kinder ihres Raums. Floors, Räume und Türen haben
+keine Elternregion, eine Tür gehört zu zwei Räumen.
 
 ### Shape-Typen
 
@@ -127,7 +136,7 @@ Eine Region mit bereits bekannter `regionId` wird ersetzt.
 
 | Bit | Name | Bedeutung |
 |---|---|---|
-| `0x01` | `HIGHLIGHT` | Hervorgehoben, z. B. der Raum, in dem der Spieler steht |
+| `0x01` | `HIGHLIGHT` | Hervorgehoben, z. B. der Raum, in dem der Spieler steht, samt seinen Kindern |
 | `0x02` | `TEMPORARY` | Temporär, z. B. die Zeichen-Vorschau |
 | `0x04` | `LABELED` | `metadata` enthält den Namen als UTF-8 |
 | `0x08` | `DISABLED` | Reserviert, wird aktuell nicht gesendet |
@@ -157,6 +166,8 @@ Eine Region mit bereits bekannter `regionId` wird ersetzt.
 └──────────────────────────────────┘
 ```
 
+Die Mod entfernt auch alle Kinder der Region (siehe Elternregion).
+
 ---
 
 ## Paket-Struktur: `REGIONS_CLEAR` (`0x13`)
@@ -182,7 +193,7 @@ Eine Region mit bereits bekannter `regionId` wird ersetzt.
 | HELLO akzeptiert | `REGION_BATCH` mit den Regionen der aktuellen Ansicht und der Zeichen-Vorschau |
 | Ansicht im Setup wechselt | `REGIONS_CLEAR`, dann `REGION_BATCH` der neuen Ansicht |
 | Floor, Raum oder Tür hinzugefügt / geändert | `REGION_ADD` bzw. `REGION_BATCH` (gleiche ID ersetzt) |
-| Floor, Raum oder Tür gelöscht | `REGION_REMOVE`, im Room-Modus auch für die Scares und Item-Spawns des Raums |
+| Floor, Raum oder Tür gelöscht | `REGION_REMOVE`, die Mod entfernt die Scares und Item-Spawns eines Raums mit |
 | Scare oder Item-Spawn platziert / gelöscht | `REGION_ADD` bzw. `REGION_REMOVE`, nur im Room-Modus |
 | Spieler betritt einen anderen Raum | `REGION_BATCH` mit altem und neuem Raum (`HIGHLIGHT` gewechselt) |
 | Zeichen-Vorschau ändert sich | `REGION_REMOVE` der alten Vorschau, `REGION_BATCH` der neuen |
