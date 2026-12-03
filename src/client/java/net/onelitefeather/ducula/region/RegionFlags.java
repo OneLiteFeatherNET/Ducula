@@ -17,6 +17,10 @@ public final class RegionFlags {
      * The region is drawn with its edges and light side walls only, without a bottom and top face.
      */
     public static final byte WALLS_ONLY = 0x10;
+    /**
+     * The region can be selected with the select key, the server decides what happens with the selection.
+     */
+    public static final byte SELECTABLE = 0x20;
 
     /**
      * Checks if the given flag is set in the flags.
