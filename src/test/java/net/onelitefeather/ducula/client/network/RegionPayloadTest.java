@@ -1,6 +1,7 @@
 package net.onelitefeather.ducula.client.network;
 
 import io.netty.buffer.Unpooled;
+import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.onelitefeather.ducula.client.network.packet.RegionAddPayload;
@@ -126,6 +127,52 @@ class RegionPayloadTest {
         assertArrayEquals(new double[]{1, 64, 2, 3, 65, 4}, region.points());
         assertEquals("Kitchen", new String(region.metadata()));
         assertEquals(0, buf.readableBytes());
+    }
+
+    @Test
+    void testRegionAddPayloadRejectsPointCountLargerThanThePacket() {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        buf.writeByte(0x10);
+        writeRegionHeader(buf);
+        buf.writeVarInt(Integer.MAX_VALUE);
+
+        assertThrows(DecoderException.class, () -> RegionAddPayload.CODEC.decode(buf));
+    }
+
+    @Test
+    void testRegionAddPayloadRejectsNegativePointCount() {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        buf.writeByte(0x10);
+        writeRegionHeader(buf);
+        buf.writeVarInt(-1);
+
+        assertThrows(DecoderException.class, () -> RegionAddPayload.CODEC.decode(buf));
+    }
+
+    @Test
+    void testRegionBatchPayloadRejectsRegionCountLargerThanThePacket() {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        buf.writeByte(0x14);
+        buf.writeVarInt(Integer.MAX_VALUE);
+
+        assertThrows(DecoderException.class, () -> RegionBatchPayload.CODEC.decode(buf));
+    }
+
+    @Test
+    void testRegionBatchPayloadRejectsNegativeRegionCount() {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        buf.writeByte(0x14);
+        buf.writeVarInt(-1);
+
+        assertThrows(DecoderException.class, () -> RegionBatchPayload.CODEC.decode(buf));
+    }
+
+    private static void writeRegionHeader(FriendlyByteBuf buf) {
+        buf.writeUUID(UUID.randomUUID());
+        buf.writeBoolean(false);
+        buf.writeByte(0x01);
+        buf.writeByte(0x00);
+        buf.writeInt(0xFFFFFFFF);
     }
 
     @Test
