@@ -17,7 +17,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -46,43 +45,14 @@ class PolygonRenderTest {
     }
 
     @Test
-    void outlineMarksTheBlockOfEveryCorner() {
-        List<Vertex> markers = markerVertices();
-
-        for (Vec3i corner : CORNERS) {
-            assertTrue(containsNear(markers, corner.getX(), 64, corner.getZ()),
-                    "Missing lower marker corner at " + corner);
-            assertTrue(containsNear(markers, corner.getX() + 1, 65, corner.getZ() + 1),
-                    "Missing upper marker corner at " + corner);
-        }
-    }
-
-    @Test
-    void outlineMarksTheCornersOnlyAtTheBottom() {
-        List<Vertex> markers = markerVertices();
-
-        assertEquals(CORNERS.size() * 24, markers.size());
-        assertFalse(markers.stream().anyMatch(vertex -> vertex.y() > 65 + EPSILON));
-    }
-
-    @Test
-    void markerColorStandsOutFromTheRegion() {
-        Vertex marker = markerVertices().getFirst();
-        Vertex edge = outlineVertices().stream()
-                .filter(vertex -> vertex.lineWidth() != AbstractShapeRender.CORNER_LINE_WIDTH)
-                .findFirst()
-                .orElseThrow();
-
-        assertEquals(255, marker.alpha());
-        assertNotEquals(edge.color(), marker.color());
-        assertTrue(marker.red() > 0x33 && marker.blue() > 0x33, "Marker should be brighter than the region");
+    void outlineContainsOnlyTheEdgesOfTheWalls() {
+        // Bottom edge, top edge and vertical pillar per corner with two vertices each, no corner markers
+        assertEquals(CORNERS.size() * 3 * 2, outlineVertices().size());
     }
 
     @Test
     void outlineCoversTheCornerBlocksAndTheTopLayer() {
-        List<Vertex> edges = outlineVertices().stream()
-                .filter(vertex -> vertex.lineWidth() != AbstractShapeRender.CORNER_LINE_WIDTH)
-                .toList();
+        List<Vertex> edges = outlineVertices();
 
         assertTrue(containsNear(edges, 11, 64, 11), "Wall should end behind the far corner block");
         assertTrue(containsNear(edges, 11, 68, 11), "Wall should end above the top block layer");
@@ -150,10 +120,7 @@ class PolygonRenderTest {
         RecordingConsumer consumer = new RecordingConsumer();
         render.renderOutline(new PoseStack().last(), consumer, highlighted, (PolygonShape) highlighted.shape());
 
-        Vertex edge = consumer.vertices.stream()
-                .filter(vertex -> vertex.lineWidth() != AbstractShapeRender.CORNER_LINE_WIDTH)
-                .findFirst()
-                .orElseThrow();
+        Vertex edge = consumer.vertices.getFirst();
         assertEquals(AbstractShapeRender.HIGHLIGHT_LINE_WIDTH, edge.lineWidth());
         assertEquals(255, edge.alpha());
     }
@@ -231,12 +198,6 @@ class PolygonRenderTest {
         return consumer.vertices;
     }
 
-    private List<Vertex> markerVertices() {
-        return outlineVertices().stream()
-                .filter(vertex -> vertex.lineWidth() == AbstractShapeRender.CORNER_LINE_WIDTH)
-                .toList();
-    }
-
     private static boolean containsNear(List<Vertex> vertices, float x, float y, float z) {
         return vertices.stream().anyMatch(vertex -> Math.abs(vertex.x() - x) < EPSILON
                 && Math.abs(vertex.y() - y) < EPSILON
@@ -244,10 +205,6 @@ class PolygonRenderTest {
     }
 
     private record Vertex(float x, float y, float z, int red, int green, int blue, int alpha, float lineWidth) {
-
-        int color() {
-            return (alpha << 24) | (red << 16) | (green << 8) | blue;
-        }
     }
 
     private static final class RecordingConsumer implements VertexConsumer {
