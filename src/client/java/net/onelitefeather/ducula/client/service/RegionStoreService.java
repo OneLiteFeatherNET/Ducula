@@ -55,7 +55,7 @@ public class RegionStoreService {
         Region region = createRegionFromPayload(payload);
         if (region != null) {
             this.add(region);
-            DuculaModClient.LOGGER.info("Successfully added region to store: id={}, type={}, shape={}, totalRegions={}",
+            DuculaModClient.LOGGER.debug("Successfully added region to store: id={}, type={}, shape={}, totalRegions={}",
                     region.id(), region.type(), region.shape(), this.regions.size());
         } else {
             DuculaModClient.LOGGER.warn("Failed to create region from payload: id={}, shapeType={}",

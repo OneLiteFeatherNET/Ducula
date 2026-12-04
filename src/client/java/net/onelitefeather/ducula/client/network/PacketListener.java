@@ -44,23 +44,23 @@ public record PacketListener(RegionStoreService regionStore) {
         });
 
         ClientPlayNetworking.registerGlobalReceiver(RegionAddPayload.PAYLOAD_TYPE, (payload, context) -> {
-            DuculaModClient.LOGGER.info("Received RegionAddPayload: regionId={}, shapeType={}, pointsCount={}",
+            DuculaModClient.LOGGER.debug("Received RegionAddPayload: regionId={}, shapeType={}, pointsCount={}",
                     payload.regionId(), payload.shapeType(), payload.pointCount());
             Minecraft.getInstance().execute(() -> this.regionStore.addAndBuild(payload));
         });
 
         ClientPlayNetworking.registerGlobalReceiver(RegionRemovePayload.PAYLOAD_TYPE, (payload, context) -> {
-            DuculaModClient.LOGGER.info("Received RegionRemovePayload: regionId={}", payload.regionId());
+            DuculaModClient.LOGGER.debug("Received RegionRemovePayload: regionId={}", payload.regionId());
             Minecraft.getInstance().execute(() -> this.regionStore.remove(payload.regionId()));
         });
 
         ClientPlayNetworking.registerGlobalReceiver(RegionClearPayload.PAYLOAD_TYPE, (payload, context) -> {
-            DuculaModClient.LOGGER.info("Received RegionClearPayload: scope={}, dimension={}", payload.scope(), payload.dimension());
+            DuculaModClient.LOGGER.debug("Received RegionClearPayload: scope={}, dimension={}", payload.scope(), payload.dimension());
             Minecraft.getInstance().execute(this.regionStore::clear);
         });
 
         ClientPlayNetworking.registerGlobalReceiver(RegionBatchPayload.PAYLOAD_TYPE, (payload, context) -> {
-            DuculaModClient.LOGGER.info("Received RegionBatchPayload with {} regions",
+            DuculaModClient.LOGGER.debug("Received RegionBatchPayload with {} regions",
                     payload.regions() != null ? payload.regions().size() : 0);
             Minecraft.getInstance().execute(() -> {
                 if (payload.regions() != null) {
