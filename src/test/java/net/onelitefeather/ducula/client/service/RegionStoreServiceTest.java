@@ -209,6 +209,38 @@ class RegionStoreServiceTest {
         ), polygon.vertices());
     }
 
+    @Test
+    void testPolygonPayloadKeepsACornerWhichTheOutlineVisitsTwice() {
+        // A ladder shaft at (5,-1), the outline returns to (5,0) at the end of the dead end
+        PolygonShape polygon = buildPolygon(
+                0.0, 64.0, 0.0,
+                5.0, 64.0, 0.0,
+                5.0, 64.0, -1.0,
+                5.0, 64.0, 0.0,
+                10.0, 64.0, 0.0,
+                10.0, 64.0, 10.0,
+                0.0, 64.0, 10.0,
+                0.0, 67.0, 0.0,
+                5.0, 67.0, 0.0,
+                5.0, 67.0, -1.0,
+                5.0, 67.0, 0.0,
+                10.0, 67.0, 0.0,
+                10.0, 67.0, 10.0,
+                0.0, 67.0, 10.0
+        );
+
+        assertEquals(List.of(
+                new Vec3i(0, 64, 0),
+                new Vec3i(5, 64, 0),
+                new Vec3i(5, 64, -1),
+                new Vec3i(5, 64, 0),
+                new Vec3i(10, 64, 0),
+                new Vec3i(10, 64, 10),
+                new Vec3i(0, 64, 10)
+        ), polygon.vertices());
+        assertEquals(67.0, polygon.yMax());
+    }
+
     private PolygonShape buildPolygon(double... points) {
         UUID id = UUID.randomUUID();
         regionStore.addAndBuild(new RegionAddPayload(
