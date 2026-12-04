@@ -18,6 +18,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PolygonRenderTest {
@@ -36,6 +37,13 @@ class PolygonRenderTest {
             .color(new Color(0x33, 0xCC, 0x33, 0xFF))
             .shape(new PolygonShape(CORNERS, 64, 67))
             .build();
+
+    @Test
+    void geometryIsComputedOncePerShape() {
+        PolygonShape shape = (PolygonShape) region.shape();
+
+        assertSame(render.geometry(shape), render.geometry(shape));
+    }
 
     @Test
     void outlineMarksTheBlockOfEveryCorner() {

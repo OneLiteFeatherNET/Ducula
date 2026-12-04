@@ -441,4 +441,100 @@ class RegionStoreServiceTest {
         assertTrue(regionStore.get(id1).isPresent());
         assertTrue(regionStore.get(id2).isPresent());
     }
+
+    private static final int CHAIN_LENGTH = 20_000;
+
+    private List<UUID> buildChain() {
+        List<UUID> chain = new java.util.ArrayList<>(CHAIN_LENGTH);
+        UUID root = UUID.randomUUID();
+        chain.add(root);
+        regionStore.addAndBuild(roomPayload(root, (byte) 0));
+        for (int i = 1; i < CHAIN_LENGTH; i++) {
+            UUID child = UUID.randomUUID();
+            regionStore.addAndBuild(markerPayload(child, chain.getLast()));
+            chain.add(child);
+        }
+        return chain;
+    }
+
+    @Test
+    void testRemovingTheRootOfALongChainRemovesTheWholeChain() {
+        List<UUID> chain = buildChain();
+
+        regionStore.remove(chain.getFirst());
+
+        assertEquals(0, regionStore.size());
+    }
+
+    @Test
+    void testHighlightingTheRootOfALongChainHighlightsTheLastRegion() {
+        List<UUID> chain = buildChain();
+
+        regionStore.addAndBuild(roomPayload(chain.getFirst(), RegionFlags.HIGHLIGHT));
+
+        assertTrue(regionStore.get(chain.getLast()).orElseThrow().isHighlighted());
+    }
+
+    @Test
+    void testRemovedChildIsNoLongerUpdatedByItsParent() {
+        UUID room = UUID.randomUUID();
+        UUID marker = UUID.randomUUID();
+        regionStore.addAndBuild(roomPayload(room, (byte) 0));
+        regionStore.addAndBuild(markerPayload(marker, room));
+        regionStore.remove(marker);
+
+        regionStore.addAndBuild(roomPayload(room, RegionFlags.HIGHLIGHT));
+
+        assertEquals(1, regionStore.size());
+        assertTrue(regionStore.get(marker).isEmpty());
+    }
+
+    @Test
+    void testChildWhichMovesToAnotherParentIsNoLongerRemovedWithTheOldOne() {
+        UUID oldRoom = UUID.randomUUID();
+        UUID newRoom = UUID.randomUUID();
+        UUID marker = UUID.randomUUID();
+        regionStore.addAndBuild(roomPayload(oldRoom, (byte) 0));
+        regionStore.addAndBuild(roomPayload(newRoom, (byte) 0));
+        regionStore.addAndBuild(markerPayload(marker, oldRoom));
+        regionStore.addAndBuild(markerPayload(marker, newRoom));
+
+        regionStore.remove(oldRoom);
+
+        assertTrue(regionStore.get(marker).isPresent());
+    }
+
+    @Test
+    void testPolygonWithTooManyCornersIsRejected() {
+        int corners = RegionStoreService.MAX_POLYGON_CORNERS + 1;
+        double[] points = new double[corners * 3];
+        for (int i = 0; i < corners; i++) {
+            double angle = 2 * Math.PI * i / corners;
+            points[i * 3] = Math.round(Math.cos(angle) * 10_000);
+            points[i * 3 + 1] = 64;
+            points[i * 3 + 2] = Math.round(Math.sin(angle) * 10_000);
+        }
+        UUID id = UUID.randomUUID();
+
+        regionStore.addAndBuild(new RegionAddPayload((byte) 0x10, id, null, (byte) 0x02, (byte) 0, Color.GREEN.getRGB(), corners, points, new byte[0]));
+
+        assertTrue(regionStore.get(id).isEmpty());
+    }
+
+    @Test
+    void testPolygonWithTheMaximumOfCornersIsAccepted() {
+        int corners = RegionStoreService.MAX_POLYGON_CORNERS;
+        double[] points = new double[corners * 3];
+        for (int i = 0; i < corners; i++) {
+            double angle = 2 * Math.PI * i / corners;
+            points[i * 3] = Math.round(Math.cos(angle) * 10_000);
+            points[i * 3 + 1] = 64;
+            points[i * 3 + 2] = Math.round(Math.sin(angle) * 10_000);
+        }
+        UUID id = UUID.randomUUID();
+
+        regionStore.addAndBuild(new RegionAddPayload((byte) 0x10, id, null, (byte) 0x02, (byte) 0, Color.GREEN.getRGB(), corners, points, new byte[0]));
+
+        assertEquals(corners, ((PolygonShape) regionStore.get(id).orElseThrow().shape()).vertices().size());
+    }
 }

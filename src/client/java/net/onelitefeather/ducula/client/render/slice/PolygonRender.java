@@ -8,7 +8,10 @@ import net.onelitefeather.ducula.region.shape.PolygonShape;
 import org.joml.Matrix4f;
 
 import java.awt.Color;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Render slice responsible for rendering {@link PolygonShape} regions.
@@ -18,6 +21,13 @@ import java.util.List;
  * @since 1.0.0
  */
 public class PolygonRender extends AbstractShapeRender<PolygonShape> {
+
+    // Computed once per shape instead of every frame, an entry is dropped when its shape is no longer used
+    private final Map<PolygonShape, PolygonGeometry> geometries = Collections.synchronizedMap(new WeakHashMap<>());
+
+    PolygonGeometry geometry(PolygonShape polygon) {
+        return this.geometries.computeIfAbsent(polygon, shape -> PolygonGeometry.of(shape.vertices()));
+    }
 
     @Override
     public void renderOutline(
@@ -38,7 +48,8 @@ public class PolygonRender extends AbstractShapeRender<PolygonShape> {
         int markerY = (int) Math.floor(polygon.yMin());
         float y1 = (float) polygon.yMin();
         float y2 = (float) polygon.yMax() + 1;
-        List<PolygonFootprint.Point> outline = PolygonFootprint.outline(vertices);
+        PolygonGeometry geometry = geometry(polygon);
+        List<PolygonFootprint.Point> outline = geometry.outline();
 
         for (int i = 0; i < n; i++) {
             PolygonFootprint.Point p1 = outline.get(i);
@@ -72,7 +83,8 @@ public class PolygonRender extends AbstractShapeRender<PolygonShape> {
         Matrix4f matrix = pose.pose();
         float y1 = (float) polygon.yMin();
         float y2 = (float) polygon.yMax() + 1;
-        List<PolygonFootprint.Point> outline = PolygonFootprint.outline(vertices);
+        PolygonGeometry geometry = geometry(polygon);
+        List<PolygonFootprint.Point> outline = geometry.outline();
 
         // Side walls (quads for each perimeter edge)
         for (int i = 0; i < n; i++) {
@@ -86,20 +98,21 @@ public class PolygonRender extends AbstractShapeRender<PolygonShape> {
         }
 
         // Bottom & Top faces, triangulated so concave polygons are filled correctly
-        renderPolygonCaps(consumer, matrix, outline, y1, y2, color);
+        renderPolygonCaps(consumer, matrix, outline, geometry.triangles(), y1, y2, color);
     }
 
     private void renderPolygonCaps(
             VertexConsumer consumer,
             Matrix4f matrix,
             List<PolygonFootprint.Point> outline,
+            List<int[]> triangles,
             float y1,
             float y2,
             Color color
     ) {
         int r = color.getRed(), g = color.getGreen(), b = color.getBlue(), a = color.getAlpha();
 
-        for (int[] triangle : PolygonFootprint.triangulate(outline)) {
+        for (int[] triangle : triangles) {
             PolygonFootprint.Point v0 = outline.get(triangle[0]);
             PolygonFootprint.Point v1 = outline.get(triangle[1]);
             PolygonFootprint.Point v2 = outline.get(triangle[2]);

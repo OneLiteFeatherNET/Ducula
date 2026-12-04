@@ -15,9 +15,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.awt.Color;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -32,10 +34,20 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class RegionStoreService {
 
+    // Polygons with more corners are rejected, their triangulation would be too expensive
+    static final int MAX_POLYGON_CORNERS = 512;
+
     private final Map<UUID, Region> regions = new ConcurrentHashMap<>();
 
+    // The ids of the children of each parent, so children are found without looking at every region
+    private final Map<UUID, Set<UUID>> children = new ConcurrentHashMap<>();
+
     public void add(Region region) {
-        this.regions.put(region.id(), region);
+        Region previous = this.regions.put(region.id(), region);
+        if (previous != null) {
+            unlinkFromParent(previous);
+        }
+        linkToParent(region);
         updateChildren(region);
     }
 
@@ -57,16 +69,25 @@ public class RegionStoreService {
      * @param uuid the identifier of the region
      */
     public void remove(UUID uuid) {
-        this.regions.remove(uuid);
-        List<UUID> children = this.regions.values().stream()
-                .filter(region -> uuid.equals(region.parentId()))
-                .map(Region::id)
-                .toList();
-        children.forEach(this::remove);
+        // Iterative, so long chains of children can not overflow the stack
+        Deque<UUID> pending = new ArrayDeque<>();
+        pending.push(uuid);
+        while (!pending.isEmpty()) {
+            UUID id = pending.pop();
+            Region removed = this.regions.remove(id);
+            if (removed != null) {
+                unlinkFromParent(removed);
+            }
+            Set<UUID> childIds = this.children.remove(id);
+            if (childIds != null) {
+                childIds.forEach(pending::push);
+            }
+        }
     }
 
     public void clear() {
         this.regions.clear();
+        this.children.clear();
     }
 
     public void readBatch(List<RegionAddPayload> batch) {
@@ -118,12 +139,42 @@ public class RegionStoreService {
      *
      * @param parent the region whose children are updated
      */
-    private void updateChildren(Region parent) {
+    private void linkToParent(Region region) {
+        if (region.parentId() != null) {
+            this.children.computeIfAbsent(region.parentId(), id -> ConcurrentHashMap.newKeySet()).add(region.id());
+        }
+    }
+
+    private void unlinkFromParent(Region region) {
+        if (region.parentId() == null) {
+            return;
+        }
+        this.children.computeIfPresent(region.parentId(), (id, childIds) -> {
+            childIds.remove(region.id());
+            return childIds.isEmpty() ? null : childIds;
+        });
+    }
+
+    private void updateChildren(Region root) {
+        // Iterative, so long chains of children can not overflow the stack
+        Deque<Region> pending = new ArrayDeque<>();
+        pending.push(root);
+        while (!pending.isEmpty()) {
+            updateDirectChildren(pending.pop(), pending);
+        }
+    }
+
+    private void updateDirectChildren(Region parent, Deque<Region> pending) {
+        Set<UUID> childIds = this.children.get(parent.id());
+        if (childIds == null) {
+            return;
+        }
         boolean highlighted = parent.isHighlighted();
-        List<Region> children = this.regions.values().stream()
-                .filter(region -> parent.id().equals(region.parentId()) && region.parentHighlighted() != highlighted)
-                .toList();
-        for (Region child : children) {
+        for (UUID childId : childIds) {
+            Region child = this.regions.get(childId);
+            if (child == null || child.parentHighlighted() == highlighted) {
+                continue;
+            }
             boolean changed = child.isHighlighted() != (child.hasFlag(RegionFlags.HIGHLIGHT) || highlighted);
             Region updated = Region.builder(child.type())
                     .id(child.id())
@@ -137,7 +188,7 @@ public class RegionStoreService {
                     .parentHighlighted(highlighted)
                     .build();
             this.regions.put(updated.id(), updated);
-            updateChildren(updated);
+            pending.push(updated);
         }
     }
 
@@ -208,6 +259,11 @@ public class RegionStoreService {
                     yMin = Math.min(yMin, y);
                     yMax = Math.max(yMax, y);
                     corners.add(new Vec3i(x, 0, z));
+                }
+                if (corners.size() > MAX_POLYGON_CORNERS) {
+                    DuculaModClient.LOGGER.warn("Polygon {} has {} corners, at most {} are allowed",
+                            payload.regionId(), corners.size(), MAX_POLYGON_CORNERS);
+                    return null;
                 }
                 if (corners.size() >= 3) {
                     int bottom = (int) Math.floor(yMin);
