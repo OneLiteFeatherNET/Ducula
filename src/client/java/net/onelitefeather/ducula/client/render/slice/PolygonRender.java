@@ -49,9 +49,11 @@ public class PolygonRender extends AbstractShapeRender<PolygonShape> {
         PolygonGeometry geometry = geometry(polygon);
         List<PolygonFootprint.Point> outline = geometry.outline();
 
-        for (int i = 0; i < n; i++) {
+        // A dead end adds a point to the outline, so the outline can have more points than the polygon has corners
+        int points = outline.size();
+        for (int i = 0; i < points; i++) {
             PolygonFootprint.Point p1 = outline.get(i);
-            PolygonFootprint.Point p2 = outline.get((i + 1) % n);
+            PolygonFootprint.Point p2 = outline.get((i + 1) % points);
 
             // Bottom edge, top edge, vertical pillar
             renderLine(pose, consumer, p1.x(), y1, p1.z(), p2.x(), y1, p2.z(), color, lineWidth);
@@ -81,9 +83,10 @@ public class PolygonRender extends AbstractShapeRender<PolygonShape> {
         List<PolygonFootprint.Point> outline = geometry.outline();
 
         // Side walls (quads for each perimeter edge)
-        for (int i = 0; i < n; i++) {
+        int points = outline.size();
+        for (int i = 0; i < points; i++) {
             PolygonFootprint.Point p1 = outline.get(i);
-            PolygonFootprint.Point p2 = outline.get((i + 1) % n);
+            PolygonFootprint.Point p2 = outline.get((i + 1) % points);
             renderQuad(consumer, matrix, p1.x(), y1, p1.z(), p2.x(), y1, p2.z(), p2.x(), y2, p2.z(), p1.x(), y2, p1.z(), color);
         }
 
