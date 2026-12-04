@@ -28,7 +28,7 @@ public record RegionBatchPayload(byte packetType, int regionCount, List<RegionAd
     }
 
     private static List<RegionAddPayload> readRegions(FriendlyByteBuf input) {
-        int count = input.readVarInt();
+        int count = RegionAddPayload.readCount(input, RegionAddPayload.MIN_BODY_SIZE, "regions");
         List<RegionAddPayload> list = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             list.add(RegionAddPayload.readBody(input, REGION_ADD));
