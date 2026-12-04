@@ -13,6 +13,8 @@ final class PolygonFootprint {
 
     private static final float HALF_BLOCK = 0.5f;
     private static final float MIN_MITER = 0.1f;
+    // Normals pointing in almost opposite directions belong to the tip of a dead end
+    private static final float DEAD_END_DOT = -0.999f;
 
     record Point(float x, float z) {
     }
@@ -22,7 +24,8 @@ final class PolygonFootprint {
 
     /**
      * Returns the outline which encloses every block of the polygon. The vertices are moved to the block centers
-     * and pushed half a block outwards, which matches the block edges for axis-aligned walls.
+     * and pushed half a block outwards, which matches the block edges for axis-aligned walls. The tip of a dead end,
+     * where the outline runs back on the same line, gets two points so the last block of the dead end is enclosed.
      *
      * @param vertices the block positions of the corners
      * @return the outline in the same order as the vertices
@@ -46,6 +49,20 @@ final class PolygonFootprint {
 
             Point n1 = outwardNormal(previous, current, orientation);
             Point n2 = outwardNormal(current, next, orientation);
+            if (isDeadEndTip(n1, n2)) {
+                // The normals cancel each other out, so the tip is closed with a square cap
+                float dx = -n1.z() * orientation;
+                float dz = n1.x() * orientation;
+                outline.add(new Point(
+                        current.x() + (n1.x() + dx) * HALF_BLOCK,
+                        current.z() + (n1.z() + dz) * HALF_BLOCK
+                ));
+                outline.add(new Point(
+                        current.x() + (n2.x() + dx) * HALF_BLOCK,
+                        current.z() + (n2.z() + dz) * HALF_BLOCK
+                ));
+                continue;
+            }
             float miter = Math.max(1 + n1.x() * n2.x() + n1.z() * n2.z(), MIN_MITER);
             outline.add(new Point(
                     current.x() + (n1.x() + n2.x()) * HALF_BLOCK / miter,
@@ -120,6 +137,11 @@ final class PolygonFootprint {
         return cross(a, b, p) * orientation >= 0
                 && cross(b, c, p) * orientation >= 0
                 && cross(c, a, p) * orientation >= 0;
+    }
+
+    private static boolean isDeadEndTip(Point n1, Point n2) {
+        boolean bothSet = (n1.x() != 0 || n1.z() != 0) && (n2.x() != 0 || n2.z() != 0);
+        return bothSet && n1.x() * n2.x() + n1.z() * n2.z() < DEAD_END_DOT;
     }
 
     private static Point outwardNormal(Point from, Point to, float orientation) {

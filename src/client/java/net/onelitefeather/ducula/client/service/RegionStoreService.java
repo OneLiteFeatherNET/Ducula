@@ -20,7 +20,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -248,17 +247,19 @@ public class RegionStoreService {
         if (payload.shapeType() == RegionType.POLYGON.shapeType()) {
             int vertexCount = points.length / 3;
             if (vertexCount >= 3) {
-                // The points may contain every corner twice (bottom and top), the order of the corners is kept
-                Set<Vec3i> corners = new LinkedHashSet<>();
                 double yMin = Double.MAX_VALUE;
                 double yMax = -Double.MAX_VALUE;
                 for (int i = 0; i < vertexCount; i++) {
-                    int x = (int) Math.floor(points[i * 3]);
-                    int z = (int) Math.floor(points[i * 3 + 2]);
                     double y = points[i * 3 + 1];
                     yMin = Math.min(yMin, y);
                     yMax = Math.max(yMax, y);
-                    corners.add(new Vec3i(x, 0, z));
+                }
+                // The points may contain every corner twice (bottom and top). A corner may also appear twice in the
+                // outline itself, e.g. at the start of a dead end, so only the repeated top half is dropped.
+                int cornerCount = repeatsBottomCorners(points, vertexCount) ? vertexCount / 2 : vertexCount;
+                List<Vec3i> corners = new ArrayList<>(cornerCount);
+                for (int i = 0; i < cornerCount; i++) {
+                    corners.add(new Vec3i((int) Math.floor(points[i * 3]), 0, (int) Math.floor(points[i * 3 + 2])));
                 }
                 if (corners.size() > MAX_POLYGON_CORNERS) {
                     DuculaModClient.LOGGER.warn("Polygon {} has {} corners, at most {} are allowed",
@@ -296,5 +297,25 @@ public class RegionStoreService {
         }
 
         return null;
+    }
+
+    /**
+     * Checks if the second half of the points repeats the corners of the first half, which is how the server sends
+     * the bottom and the top of a polygon.
+     */
+    private static boolean repeatsBottomCorners(double[] points, int vertexCount) {
+        if (vertexCount % 2 != 0) {
+            return false;
+        }
+        int half = vertexCount / 2;
+        for (int i = 0; i < half; i++) {
+            int bottom = i * 3;
+            int top = (i + half) * 3;
+            if (Math.floor(points[bottom]) != Math.floor(points[top])
+                    || Math.floor(points[bottom + 2]) != Math.floor(points[top + 2])) {
+                return false;
+            }
+        }
+        return true;
     }
 }

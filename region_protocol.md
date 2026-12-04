@@ -134,6 +134,7 @@ Positionen im Outside-Modus haben keine Elternregion, eine Tür gehört zu zwei 
 
 > [!NOTE]
 > Bei `AABB` ist die Obergrenze inklusiv: zwei gleiche Punkte ergeben einen Block.
+> Bei `POLYGON` darf eine Ecke mehrfach im Umriss vorkommen, z. B. am Anfang einer Sackgasse wie einem Leiterschacht.
 > Unbekannte Shape-Typen behandelt die Mod wie `AABB`.
 
 ### Flags
