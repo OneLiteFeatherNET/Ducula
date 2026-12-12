@@ -2,8 +2,9 @@ package net.onelitefeather.ducula.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.fabricmc.fabric.impl.client.rendering.level.LevelRenderContextImpl;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -91,7 +92,7 @@ public class RegionRenderer {
         LevelRenderEvents.COLLECT_SUBMITS.register(this::render);
     }
 
-    private void render(LevelRenderContext context) {
+    private void render(LevelSubmitContext context) {
         if (!enabled || regionStore.size() == 0) {
             return;
         }
