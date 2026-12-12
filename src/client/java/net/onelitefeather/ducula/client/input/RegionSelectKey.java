@@ -11,7 +11,6 @@ import net.minecraft.resources.Identifier;
 import net.onelitefeather.ducula.client.network.packet.RegionSelectPayload;
 import net.onelitefeather.ducula.client.service.RegionStoreService;
 import net.onelitefeather.ducula.client.service.RegionTargeting;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * The key which selects the region the player looks at and tells the server about it.
@@ -28,7 +27,7 @@ public record RegionSelectKey(RegionStoreService regionStore) {
      */
     public void register() {
         KeyMapping key = KeyMappingHelper.registerKeyMapping(
-                new KeyMapping("key.ducula.select_region", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_DELETE, CATEGORY)
+                new KeyMapping("key.ducula.select_region", InputConstants.Type.KEYBOARD, InputConstants.KEY_DELETE, CATEGORY)
         );
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (key.consumeClick()) {
