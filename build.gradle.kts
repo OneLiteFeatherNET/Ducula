@@ -1,5 +1,5 @@
 plugins {
-    id("net.fabricmc.fabric-loom") version "1.20.1"
+    id("net.fabricmc.fabric-loom") version "1.20.2"
     // If the plugin link to fabric.loom doesn't work just use the statement below
     //id("fabric-loom") version "1.10.5"
 }
